@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Added
+
+- **Synchronized 100% Zoom & Pan in Compare View**
+  - Press `Z` (or click **100% Zoom**) in Compare View to inspect both photos at 100% pixel resolution side by side.
+  - Added **Sync Pan** toggle for locked dual-pane dragging and **Reset Pan** to recenter both frames.
+- **Adobe XMP Sidecar Export & Interop**
+  - Export standard `.xmp` sidecar files (`xmp:Rating`, `dc:subject` tags, reject status) for seamless Lightroom / Capture One handoff.
+  - Added **Library → Export XMP Sidecars (Lightroom)…** (`⌘⇧X`) menu command.
+  - Added optional **Also write .xmp sidecars** toggle inside the Export Filtered Picks sheet.
+- **Lightweight RGB / Luminance Histogram & Clipping Warning**
+  - Added a low-overhead RGB + Luminance histogram in the Inspector panel.
+  - Press `J` to toggle highlight/shadow clipping warnings with live HUD feedback.
+- **Open Recent Folders**
+  - Added **File → Open Recent** submenu with clear action and a toolbar split-button for one-click switching between recent shoots.
+- **Grid Zoom Gestures & Shortcuts**
+  - Added `⌘ + Scroll` and trackpad Pinch-to-Zoom in Grid View to scale thumbnails smoothly.
+  - Added standard `⌘,` menu shortcut to open Settings.
+
+### Fixed
+
+- **Search Field Focus Dismissal**: Clicking outside the search field or pressing `Esc` / `Return` immediately releases text focus so single-key culling shortcuts resume without friction.
+- **Grid Scroll Restoration**: Returning from Loupe or Compare View restores the exact scroll position for the selected photo in Grid View.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added
@@ -61,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Standalone macOS `.app` packager script (`scripts/build_app.sh`).
   - GitHub Actions CI workflow for automated build, test, and bundle verification.
 
-[Unreleased]: https://github.com/cookielau/PicPicker/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cookielau/PicPicker/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cookielau/PicPicker/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cookielau/PicPicker/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cookielau/PicPicker/releases/tag/v0.1.0

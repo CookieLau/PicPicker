@@ -55,8 +55,10 @@ public final class LibraryStore {
     public var showSettings: Bool = false
     public var errorMessage: String?
 
-    // MARK: - Lazy EXIF & HUD & Memory
+    // MARK: - Lazy EXIF, Histogram & HUD & Memory
     public var currentExif: PhotoExif?
+    public var currentHistogram: HistogramData?
+    public var showClippingWarning: Bool = false
     public var hudMessage: HUDMessage?
     public var memoryFootprintText: String = ""
 
@@ -72,6 +74,7 @@ public final class LibraryStore {
     private var settingsSaveTask: Task<Void, Never>?
     private var hudDismissTask: Task<Void, Never>?
     private var exifTask: Task<Void, Never>?
+    private var histogramTask: Task<Void, Never>?
 
     public init(
         imagePipeline: ImagePipeline = .shared,
@@ -149,7 +152,10 @@ public final class LibraryStore {
         imagePipeline.clearAllCaches()
         undoStack.removeAll()
         redoStack.removeAll()
+        exifTask?.cancel()
+        histogramTask?.cancel()
         currentExif = nil
+        currentHistogram = nil
 
         do {
             var scanned = try await FolderScanner.scan(
@@ -334,13 +340,36 @@ public final class LibraryStore {
         return result
     }
 
-    // MARK: - Export
+    // MARK: - Export & Clipping Warning
     public func exportFilteredPhotos(options: ExportOptions) async -> ExportResult {
         let result = await ExportService.export(photos: filteredPhotos, options: options)
         if options.operation == .move && result.exportedFileCount > 0 {
             await reloadCurrentFolder()
         }
         return result
+    }
+
+    public func exportXmpSidecarsForFiltered() async -> XmpExportResult {
+        let result = await XmpService.exportSidecars(for: filteredPhotos, tags: tags)
+        showHUD(
+            icon: "doc.text.fill",
+            text: l10n.t("hud.xmp_exported", result.writtenCount),
+            accentHex: "#34C759"
+        )
+        return result
+    }
+
+    public func toggleClippingWarning() {
+        showClippingWarning.toggle()
+        if showClippingWarning {
+            showHUD(
+                icon: "sun.max.trianglebadge.exclamationmark",
+                text: l10n.t("hud.clipping_on"),
+                accentHex: "#FF453A"
+            )
+        } else {
+            showHUD(icon: "sun.max", text: l10n.t("hud.clipping_off"))
+        }
     }
 
     // MARK: - Tags & Custom Shortcuts
@@ -557,6 +586,7 @@ public final class LibraryStore {
 
     private func refreshExifForSelection() {
         exifTask?.cancel()
+        refreshHistogramForSelection()
         guard let photo = selectedPhoto else {
             currentExif = nil
             return
@@ -570,6 +600,20 @@ public final class LibraryStore {
             }
             guard !Task.isCancelled else { return }
             self?.currentExif = exif
+        }
+    }
+
+    private func refreshHistogramForSelection() {
+        histogramTask?.cancel()
+        guard let photo = selectedPhoto else {
+            currentHistogram = nil
+            return
+        }
+        let fastURL = photo.url
+        histogramTask = Task { [weak self] in
+            let histogram = await HistogramAnalyzer.compute(from: fastURL)
+            guard !Task.isCancelled else { return }
+            self?.currentHistogram = histogram
         }
     }
 

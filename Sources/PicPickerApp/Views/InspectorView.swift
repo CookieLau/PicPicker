@@ -5,6 +5,7 @@ import SwiftUI
 /// Right-side scrollable inspector displaying culling controls, tags, EXIF metadata, and file info.
 struct InspectorView: View {
     @Bindable var store: LibraryStore
+    @State private var isHistogramExpanded: Bool = true
 
     var body: some View {
         Group {
@@ -12,6 +13,7 @@ struct InspectorView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         cullingControlsCard(for: photo)
+                        histogramCard
                         tagsCard(for: photo)
                         exifCard
                         fileInfoCard(for: photo)
@@ -109,6 +111,77 @@ struct InspectorView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.regular)
                 }
+            }
+        }
+    }
+
+    // MARK: - Histogram Card
+
+    private var histogramCard: some View {
+        InspectorCard(
+            title: localized("inspector.histogram", en: "Histogram", zh: "直方图"),
+            icon: "chart.bar.xaxis",
+            trailing: {
+                HStack(spacing: 6) {
+                    Button {
+                        store.toggleClippingWarning()
+                    } label: {
+                        Text("J")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundStyle(
+                                store.showClippingWarning ? Color.white : Color.secondary
+                            )
+                            .padding(.horizontal, 5.5)
+                            .padding(.vertical, 1.5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(
+                                        store.showClippingWarning
+                                            ? Color(hex: "#FF9F0A")
+                                            : Color.primary.opacity(0.08)
+                                    )
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .strokeBorder(
+                                        store.showClippingWarning
+                                            ? Color(hex: "#FF453A").opacity(0.65)
+                                            : Color.primary.opacity(0.14),
+                                        lineWidth: 0.75
+                                    )
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .help(
+                        localized(
+                            "histogram.toggle_clipping",
+                            en: "Toggle Highlight/Shadow Clipping Overlay (J)",
+                            zh: "切换高光/暗部溢出警告 (J)"
+                        )
+                    )
+
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            isHistogramExpanded.toggle()
+                        }
+                    } label: {
+                        Image(systemName: isHistogramExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 16, height: 16)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        ) {
+            if isHistogramExpanded {
+                HistogramView(
+                    histogram: store.currentHistogram,
+                    showClippingWarning: store.showClippingWarning,
+                    onToggleClipping: { store.toggleClippingWarning() },
+                    l10n: store.l10n
+                )
             }
         }
     }
@@ -352,6 +425,14 @@ struct InspectorView: View {
         case (nil, nil):
             return nil
         }
+    }
+
+    private func localized(_ key: String, en: String, zh: String) -> String {
+        let translated = store.l10n.t(key)
+        if translated != key {
+            return translated
+        }
+        return store.l10n.effectiveLanguageCode == "zh-Hans" ? zh : en
     }
 }
 

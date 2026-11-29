@@ -12,6 +12,7 @@ public struct ExportSheet: View {
     @State private var fileMode: ExportFileMode = .both
     @State private var operation: ExportOperation = .copy
     @State private var organizeByRating: Bool = false
+    @State private var includeXmp: Bool = false
     @State private var isExporting: Bool = false
     @State private var exportResult: ExportResult?
     @State private var exportedDestinationURL: URL?
@@ -79,7 +80,7 @@ public struct ExportSheet: View {
             Divider()
             footerView
         }
-        .frame(width: 540, height: 470)
+        .frame(width: 540, height: 500)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -320,6 +321,18 @@ public struct ExportSheet: View {
             )
             .font(.callout)
             .disabled(isExporting)
+
+            // Also write .xmp sidecars
+            Toggle(
+                tr(
+                    "export.include_xmp",
+                    en: "Also write .xmp sidecars (Lightroom / Capture One)",
+                    zh: "同时生成 .xmp 附属文件（兼容 Lightroom / Capture One）"
+                ),
+                isOn: $includeXmp
+            )
+            .font(.callout)
+            .disabled(isExporting)
         }
         .padding(14)
         .background(
@@ -386,6 +399,11 @@ public struct ExportSheet: View {
         isExporting = true
         exportResult = nil
 
+        let photosSnapshot = store.filteredPhotos
+        let tagsSnapshot = store.tags
+        let shouldWriteXmp = includeXmp
+        let useRatingSubfolders = organizeByRating
+
         let options = ExportOptions(
             destinationURL: dest,
             fileMode: fileMode,
@@ -395,6 +413,19 @@ public struct ExportSheet: View {
 
         Task {
             let result = await store.exportFilteredPhotos(options: options)
+            if shouldWriteXmp && result.exportedFileCount > 0 {
+                if useRatingSubfolders {
+                    let grouped = Dictionary(grouping: photosSnapshot) { photo in
+                        photo.rating > 0 ? "\(photo.rating)_Stars" : "Unrated"
+                    }
+                    for (folderName, groupPhotos) in grouped {
+                        let subfolder = dest.appendingPathComponent(folderName, isDirectory: true)
+                        _ = await XmpService.exportSidecars(for: groupPhotos, tags: tagsSnapshot, in: subfolder)
+                    }
+                } else {
+                    _ = await XmpService.exportSidecars(for: photosSnapshot, tags: tagsSnapshot, in: dest)
+                }
+            }
             isExporting = false
             exportResult = result
             exportedDestinationURL = dest

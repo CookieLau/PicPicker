@@ -16,6 +16,7 @@ public enum ReservedShortcuts {
         "c": "shortcut.global.compareView",
         "z": "shortcut.global.toggleZoom",
         "f": "shortcut.global.toggleFilter",
+        "j": "shortcut.global.clipping",
         "?": "shortcut.global.showHelp",
         "[": "shortcut.global.previousPhoto",
         "]": "shortcut.global.nextPhoto",

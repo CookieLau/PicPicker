@@ -1,3 +1,4 @@
+import AppKit
 import PicPickerCore
 import SwiftUI
 
@@ -6,8 +7,20 @@ struct CompareView: View {
     @Bindable var store: LibraryStore
     @Environment(\.colorScheme) private var colorScheme
 
+    @State private var syncPan: Bool = true
+    @State private var panOffset: CGSize = .zero
+    @State private var leftPanOffset: CGSize = .zero
+    @State private var rightPanOffset: CGSize = .zero
+
     private var stageContainerBackground: Color {
         colorScheme == .dark ? Color(white: 0.08) : Color(white: 0.92)
+    }
+
+    private var hasPanOffset: Bool {
+        if syncPan {
+            return panOffset != .zero
+        }
+        return leftPanOffset != .zero || rightPanOffset != .zero
     }
 
     var body: some View {
@@ -23,6 +36,9 @@ struct CompareView: View {
                         title: "A",
                         photo: store.selectedPhoto,
                         isPrimary: true,
+                        isZoomed: store.isLoupeZoomed,
+                        panOffset: syncPan ? $panOffset : $leftPanOffset,
+                        onToggleZoom: toggleZoom,
                         store: store
                     )
 
@@ -30,6 +46,9 @@ struct CompareView: View {
                         title: "B",
                         photo: store.compareSecondaryPhoto,
                         isPrimary: false,
+                        isZoomed: store.isLoupeZoomed,
+                        panOffset: syncPan ? $panOffset : $rightPanOffset,
+                        onToggleZoom: toggleZoom,
                         store: store
                     )
                 }
@@ -39,6 +58,19 @@ struct CompareView: View {
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
+        .onChange(of: store.isLoupeZoomed) { _, zoomed in
+            if !zoomed {
+                resetPanOffsets()
+            }
+        }
+        .onChange(of: syncPan) { _, isSynced in
+            if isSynced {
+                panOffset = leftPanOffset
+            } else {
+                leftPanOffset = panOffset
+                rightPanOffset = panOffset
+            }
+        }
     }
 
     // MARK: - Top Control Bar
@@ -97,6 +129,90 @@ struct CompareView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(store.selectedPhoto == nil || store.compareSecondaryPhoto == nil)
+
+            Divider()
+                .frame(height: 16)
+
+            // Synchronized 100% Zoom & Pan controls
+            HStack(spacing: 6) {
+                if store.isLoupeZoomed {
+                    Button {
+                        toggleZoom()
+                    } label: {
+                        Label("100%", systemImage: "minus.magnifyingglass")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.accentColor)
+                    .controlSize(.small)
+                    .help("\(store.l10n.t("shortcut.global.zoom")) (Z)")
+                } else {
+                    Button {
+                        toggleZoom()
+                    } label: {
+                        Label("100%", systemImage: "plus.magnifyingglass")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help("\(store.l10n.t("shortcut.global.zoom")) (Z)")
+                }
+
+                if syncPan {
+                    Button {
+                        syncPan.toggle()
+                    } label: {
+                        Label(
+                            localized("compare.sync_pan", en: "Sync Pan", zh: "同步平移"),
+                            systemImage: "link"
+                        )
+                        .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.accentColor)
+                    .controlSize(.small)
+                    .help(
+                        localized(
+                            "compare.sync_pan_help",
+                            en: "Lockstep pan across Left & Right panes at 100% zoom",
+                            zh: "100% 放大时左右视图同步平移"
+                        )
+                    )
+                } else {
+                    Button {
+                        syncPan.toggle()
+                    } label: {
+                        Label(
+                            localized("compare.sync_pan", en: "Sync Pan", zh: "同步平移"),
+                            systemImage: "link"
+                        )
+                        .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help(
+                        localized(
+                            "compare.sync_pan_help",
+                            en: "Lockstep pan across Left & Right panes at 100% zoom",
+                            zh: "100% 放大时左右视图同步平移"
+                        )
+                    )
+                }
+
+                if store.isLoupeZoomed && hasPanOffset {
+                    Button {
+                        resetPanOffsets()
+                    } label: {
+                        Label(
+                            localized("compare.reset_pan", en: "Reset Pan", zh: "重置位置"),
+                            systemImage: "arrow.counterclockwise"
+                        )
+                        .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
 
             Divider()
                 .frame(height: 16)
@@ -169,6 +285,25 @@ struct CompareView: View {
         }
         store.compareSecondaryPhotoID = list[nextIndex].id
     }
+
+    private func toggleZoom() {
+        resetPanOffsets()
+        store.isLoupeZoomed.toggle()
+    }
+
+    private func resetPanOffsets() {
+        panOffset = .zero
+        leftPanOffset = .zero
+        rightPanOffset = .zero
+    }
+
+    private func localized(_ key: String, en: String, zh: String) -> String {
+        let translated = store.l10n.t(key)
+        if translated != key {
+            return translated
+        }
+        return store.l10n.effectiveLanguageCode == "zh-Hans" ? zh : en
+    }
 }
 
 // MARK: - Single Compare Pane
@@ -177,11 +312,22 @@ private struct ComparePhotoPane: View {
     let title: String
     let photo: PhotoItem?
     let isPrimary: Bool
+    let isZoomed: Bool
+    @Binding var panOffset: CGSize
+    let onToggleZoom: () -> Void
     @Bindable var store: LibraryStore
     @Environment(\.colorScheme) private var colorScheme
 
+    @State private var fullResImage: NSImage?
+    @State private var isLoadingFullRes: Bool = false
+    @State private var dragStartOffset: CGSize?
+
     private var paneStageBackground: Color {
         colorScheme == .dark ? Color(white: 0.06) : Color(white: 0.95)
+    }
+
+    private var zoomTaskID: String {
+        "\(photo?.id ?? "none")-\(isZoomed)"
     }
 
     var body: some View {
@@ -190,15 +336,23 @@ private struct ComparePhotoPane: View {
                 ZStack {
                     paneStageBackground
 
-                    AsyncPhotoImageView(
-                        url: photo.url,
-                        maxPixelSize: 1800,
-                        isPreview: true,
-                        pipeline: store.imagePipeline,
-                        contentMode: .fit
-                    )
-                    .padding(8)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if isZoomed {
+                        zoomedStage(for: photo)
+                    } else {
+                        AsyncPhotoImageView(
+                            url: photo.url,
+                            maxPixelSize: 1800,
+                            isPreview: true,
+                            pipeline: store.imagePipeline,
+                            contentMode: .fit
+                        )
+                        .padding(8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) {
+                            onToggleZoom()
+                        }
+                    }
 
                     if photo.isRejected {
                         Color.black.opacity(colorScheme == .dark ? 0.38 : 0.26)
@@ -274,6 +428,90 @@ private struct ComparePhotoPane: View {
                     lineWidth: isPrimary ? 1.5 : 1
                 )
         )
+        .onChange(of: isZoomed) { _, zoomed in
+            if !zoomed {
+                clearFullRes()
+            }
+        }
+        .onChange(of: photo?.id) { _, _ in
+            clearFullRes()
+        }
+        .onDisappear {
+            clearFullRes()
+        }
+    }
+
+    private func zoomedStage(for photo: PhotoItem) -> some View {
+        GeometryReader { _ in
+            ZStack {
+                if let image = fullResImage {
+                    Image(nsImage: image)
+                        .fixedSize()
+                        .offset(panOffset)
+                        .gesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    if dragStartOffset == nil {
+                                        dragStartOffset = panOffset
+                                    }
+                                    let base = dragStartOffset ?? .zero
+                                    panOffset = CGSize(
+                                        width: base.width + value.translation.width,
+                                        height: base.height + value.translation.height
+                                    )
+                                }
+                                .onEnded { _ in
+                                    dragStartOffset = nil
+                                }
+                        )
+                        .onTapGesture(count: 2) {
+                            onToggleZoom()
+                        }
+                } else {
+                    AsyncPhotoImageView(
+                        url: photo.url,
+                        maxPixelSize: 1800,
+                        isPreview: true,
+                        pipeline: store.imagePipeline,
+                        contentMode: .fit
+                    )
+                    .padding(8)
+                    .opacity(0.55)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) {
+                        onToggleZoom()
+                    }
+
+                    if isLoadingFullRes {
+                        ProgressView("100%")
+                            .controlSize(.regular)
+                            .padding(12)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+        }
+        .task(id: zoomTaskID) {
+            guard isZoomed else {
+                clearFullRes()
+                return
+            }
+            isLoadingFullRes = true
+            fullResImage = nil
+            dragStartOffset = nil
+            let decoded = await store.imagePipeline.fullResolution(for: photo.url)
+            guard !Task.isCancelled else { return }
+            fullResImage = decoded
+            isLoadingFullRes = false
+        }
+    }
+
+    private func clearFullRes() {
+        fullResImage = nil
+        isLoadingFullRes = false
+        dragStartOffset = nil
     }
 
     private func paneFooter(for photo: PhotoItem) -> some View {

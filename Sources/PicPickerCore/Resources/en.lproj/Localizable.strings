@@ -82,6 +82,7 @@
 "shortcut.global.promote" = "Promote Rating (+1★)";
 "shortcut.global.demote" = "Demote Rating (-1★)";
 "shortcut.global.toggle_view" = "Toggle Grid / Loupe";
+"shortcut.global.clipping" = "Toggle clipping warning";
 
 /* Inspector & EXIF */
 "inspector.title" = "Inspector";
@@ -103,6 +104,9 @@
 "inspector.format_raw" = "RAW";
 "inspector.paired_raw" = "Paired RAW";
 "inspector.total_size" = "Total Size";
+"inspector.histogram" = "Histogram";
+"inspector.clipping_highlights" = "Highlights";
+"inspector.clipping_shadows" = "Shadows";
 
 /* HUD / feedback messages */
 "hud.rating_set" = "Rated %d★";
@@ -115,6 +119,9 @@
 "hud.demoted" = "Demoted to %d★";
 "hud.undo" = "Undid: %@";
 "hud.redo" = "Redid: %@";
+"hud.clipping_on" = "Clipping Warning On";
+"hud.clipping_off" = "Clipping Warning Off";
+"hud.xmp_exported" = "Exported %d XMP sidecars";
 
 /* Delete rejected sheet */
 "trash.title" = "Move Rejected Photos to Trash";
@@ -134,6 +141,9 @@
 "compare.pick_left" = "Keep Left";
 "compare.pick_right" = "Keep Right";
 "compare.swap" = "Swap";
+"compare.zoom_100" = "100% Zoom";
+"compare.sync_pan" = "Sync Pan";
+"compare.reset_pan" = "Reset Pan";
 
 /* Status bar */
 "status.showing_count" = "Showing %d of %d";
@@ -195,6 +205,7 @@
 "menu.manual" = "PicPicker Manual";
 "menu.manage_tags" = "Manage Tags…";
 "menu.export" = "Export Filtered Picks...";
+"menu.export_xmp" = "Export XMP Sidecars (Lightroom)...";
 
 /* Export filtered photos sheet */
 "export.title" = "Export Filtered Photos";
@@ -212,6 +223,7 @@
 "export.op.copy" = "Copy Files";
 "export.op.move" = "Move Files";
 "export.organize_by_rating" = "Organize into Star Rating subfolders";
+"export.include_xmp" = "Also write .xmp sidecars (Lightroom / Capture One)";
 "export.confirm_button" = "Export Now";
 "export.cancel_button" = "Cancel";
 "export.result_success" = "Exported %d files (%@) successfully.";

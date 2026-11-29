@@ -175,9 +175,12 @@ public final class KeyEventHandler {
             store.enterCompareMode()
             return nil
         case "z":
-            if store.viewMode == .loupe {
+            if store.viewMode == .loupe || store.viewMode == .compare {
                 store.isLoupeZoomed.toggle()
             }
+            return nil
+        case "j":
+            store.toggleClippingWarning()
             return nil
         case " ":
             store.viewMode = (store.viewMode == .grid) ? .loupe : .grid

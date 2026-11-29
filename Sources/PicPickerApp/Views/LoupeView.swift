@@ -9,6 +9,7 @@ struct LoupeView: View {
 
     @State private var fullResImage: NSImage?
     @State private var isLoadingFullRes: Bool = false
+    @State private var clippingOverlayImage: NSImage?
     @State private var panOffset: CGSize = .zero
     @State private var dragBaseOffset: CGSize = .zero
     @State private var isHoveringStage: Bool = false
@@ -32,11 +33,21 @@ struct LoupeView: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .onChange(of: store.selectedPhotoID) { _, _ in
             resetZoomState()
+            clippingOverlayImage = nil
         }
         .onChange(of: store.isLoupeZoomed) { _, zoomed in
             if !zoomed {
                 resetZoomState()
             }
+        }
+        .onChange(of: store.showClippingWarning) { _, active in
+            if !active {
+                clippingOverlayImage = nil
+            }
+        }
+        .onDisappear {
+            resetZoomState()
+            clippingOverlayImage = nil
         }
     }
 
@@ -135,6 +146,42 @@ struct LoupeView: View {
             .controlSize(.small)
             .help("\(store.l10n.t("shortcut.global.reject")) (X)")
 
+            // Clipping warning toggle (J)
+            if store.showClippingWarning {
+                Button {
+                    store.toggleClippingWarning()
+                } label: {
+                    Label("J", systemImage: "sun.max.trianglebadge.exclamationmark")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(hex: "#FF9F0A"))
+                .controlSize(.small)
+                .help(
+                    localized(
+                        "histogram.toggle_clipping",
+                        en: "Highlight/Shadow Clipping Overlay (J)",
+                        zh: "高光/暗部溢出警告 (J)"
+                    )
+                )
+            } else {
+                Button {
+                    store.toggleClippingWarning()
+                } label: {
+                    Label("J", systemImage: "sun.max.trianglebadge.exclamationmark")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(
+                    localized(
+                        "histogram.toggle_clipping",
+                        en: "Highlight/Shadow Clipping Overlay (J)",
+                        zh: "高光/暗部溢出警告 (J)"
+                    )
+                )
+            }
+
             // Zoom 100% toggle (Z)
             if store.isLoupeZoomed {
                 Button {
@@ -178,18 +225,40 @@ struct LoupeView: View {
             if store.isLoupeZoomed {
                 zoomedCanvas(for: photo)
             } else {
-                AsyncPhotoImageView(
-                    url: photo.url,
-                    maxPixelSize: 2400,
-                    isPreview: true,
-                    pipeline: store.imagePipeline,
-                    contentMode: .fit
-                )
+                ZStack {
+                    AsyncPhotoImageView(
+                        url: photo.url,
+                        maxPixelSize: 2400,
+                        isPreview: true,
+                        pipeline: store.imagePipeline,
+                        contentMode: .fit
+                    )
+
+                    if store.showClippingWarning, let overlay = clippingOverlayImage {
+                        Image(nsImage: overlay)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) {
                     store.isLoupeZoomed = true
+                }
+                .task(id: "\(photo.url.path)-\(store.showClippingWarning)") {
+                    guard store.showClippingWarning else {
+                        clippingOverlayImage = nil
+                        return
+                    }
+                    clippingOverlayImage = nil
+                    let overlay = await HistogramAnalyzer.clippingOverlay(
+                        for: photo.url,
+                        maxPixelSize: 1200
+                    )
+                    guard !Task.isCancelled else { return }
+                    clippingOverlayImage = overlay
                 }
             }
 
@@ -367,6 +436,14 @@ struct LoupeView: View {
         isLoadingFullRes = false
         panOffset = .zero
         dragBaseOffset = .zero
+    }
+
+    private func localized(_ key: String, en: String, zh: String) -> String {
+        let translated = store.l10n.t(key)
+        if translated != key {
+            return translated
+        }
+        return store.l10n.effectiveLanguageCode == "zh-Hans" ? zh : en
     }
 }
 
