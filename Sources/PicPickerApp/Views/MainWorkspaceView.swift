@@ -99,26 +99,41 @@ public struct MainWorkspaceView: View {
 
     // MARK: - Welcome Screen
 
+    @ViewBuilder
+    private var welcomeAppIcon: some View {
+        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")
+            ?? LocalizationManager.appIconURL,
+           let nsIcon = NSImage(contentsOf: iconURL) {
+            Image(nsImage: nsIcon)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 96, height: 96)
+        } else {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.accentColor.opacity(0.22), Color(hex: "#5E5CE6").opacity(0.14)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 76, height: 76)
+
+                Image(systemName: "camera.aperture")
+                    .font(.system(size: 36, weight: .light))
+                    .foregroundStyle(Color.accentColor)
+            }
+        }
+    }
+
     private var welcomeScreen: some View {
         ScrollView {
             VStack(spacing: 28) {
                 // Hero & Drop Zone
                 VStack(spacing: 16) {
-                    ZStack {
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.accentColor.opacity(0.22), Color(hex: "#5E5CE6").opacity(0.14)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 76, height: 76)
-
-                        Image(systemName: "camera.aperture")
-                            .font(.system(size: 36, weight: .light))
-                            .foregroundStyle(Color.accentColor)
-                    }
+                    welcomeAppIcon
 
                     VStack(spacing: 6) {
                         Text(l10n.t("welcome.title"))
