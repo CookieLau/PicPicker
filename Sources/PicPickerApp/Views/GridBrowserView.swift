@@ -35,6 +35,12 @@ struct GridBrowserView: View {
                     .padding(14)
                 }
                 .background(Color(nsColor: .windowBackgroundColor))
+                .onAppear {
+                    guard let selectedID = store.selectedPhotoID else { return }
+                    DispatchQueue.main.async {
+                        proxy.scrollTo(selectedID, anchor: .center)
+                    }
+                }
                 .onChange(of: store.selectedPhotoID) { _, newID in
                     guard let newID else { return }
                     withAnimation(.easeInOut(duration: 0.16)) {
