@@ -1,0 +1,87 @@
+import AppKit
+import PicPickerCore
+import SwiftUI
+
+/// AppKit delegate ensuring PicPicker activates as a regular foreground macOS app
+/// both when launched via `swift run` and as a bundled `.app`.
+final class PicPickerAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
+@main
+struct PicPickerApp: App {
+    @NSApplicationDelegateAdaptor(PicPickerAppDelegate.self) private var appDelegate
+    private let store = LibraryStore()
+
+    var body: some Scene {
+        WindowGroup {
+            MainWorkspaceView(store: store)
+                .preferredColorScheme(.dark)
+                .frame(minWidth: 960, minHeight: 620)
+        }
+        .defaultSize(width: 1360, height: 860)
+        .commands {
+            // File -> Open Folder (Cmd+O)
+            CommandGroup(replacing: .newItem) {
+                Button(store.l10n.t("menu.open_folder")) {
+                    if let url = FolderPickerHelper.chooseFolder() {
+                        Task {
+                            await store.openFolder(url)
+                        }
+                    }
+                }
+                .keyboardShortcut("o", modifiers: [.command])
+            }
+
+            // Edit -> Undo (Cmd+Z) / Redo (Cmd+Shift+Z)
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") {
+                    store.undo()
+                }
+                .keyboardShortcut("z", modifiers: [.command])
+                .disabled(!store.canUndo)
+
+                Button("Redo") {
+                    store.redo()
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!store.canRedo)
+            }
+
+            // Library Menu
+            CommandMenu(store.l10n.t("sidebar.library")) {
+                Button(store.l10n.t("menu.manage_tags")) {
+                    store.showTagManager = true
+                }
+                .keyboardShortcut("t", modifiers: [.command])
+
+                Button(store.l10n.t("menu.delete_rejected")) {
+                    store.showDeleteRejectedSheet = true
+                }
+                .keyboardShortcut(.delete, modifiers: [.command, .shift])
+                .disabled(store.rejectedPhotos.isEmpty)
+
+                Divider()
+
+                Button(store.l10n.t("menu.clear_cache")) {
+                    store.clearImageCaches()
+                }
+            }
+
+            // Help -> User Manual & Shortcuts (Cmd+/)
+            CommandGroup(replacing: .help) {
+                Button(store.l10n.t("menu.manual")) {
+                    store.showHelpManual = true
+                }
+                .keyboardShortcut("/", modifiers: [.command])
+            }
+        }
+    }
+}
