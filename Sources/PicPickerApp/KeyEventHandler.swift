@@ -17,7 +17,7 @@ public final class KeyEventHandler {
     public func install(store: LibraryStore) {
         uninstall()
         self.store = store
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel, .magnify]) { [weak self] event in
             nonisolated(unsafe) let unsafeEvent = event
             let shouldConsume = MainActor.assumeIsolated {
                 self?.handle(unsafeEvent) == nil
@@ -37,9 +37,35 @@ public final class KeyEventHandler {
     private func handle(_ event: NSEvent) -> NSEvent? {
         guard let store else { return event }
 
-        // Ignore keyboard shortcuts while any modal sheet is presented.
+        // Ignore shortcuts and zoom gestures while any modal sheet is presented.
         if store.showTagManager || store.showDeleteRejectedSheet || store.showExportSheet || store.showHelpManual || store.showSettings {
             return event
+        }
+
+        // Cmd + Scroll Wheel in Grid View adjusts gallery thumbnail size smoothly.
+        if event.type == .scrollWheel {
+            guard store.currentFolderURL != nil,
+                  store.viewMode == .grid,
+                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command) else {
+                return event
+            }
+            let rawDelta = Double(event.scrollingDeltaY)
+            guard rawDelta != 0 else { return nil }
+            let scaledDelta = event.hasPreciseScrollingDeltas ? rawDelta * 1.4 : rawDelta * 14.0
+            store.adjustThumbnailSize(by: scaledDelta)
+            return nil
+        }
+
+        // Trackpad Pinch-to-Zoom in Grid View also adjusts gallery thumbnail size.
+        if event.type == .magnify {
+            guard store.currentFolderURL != nil, store.viewMode == .grid else {
+                return event
+            }
+            let delta = Double(event.magnification) * 180.0
+            if delta != 0 {
+                store.adjustThumbnailSize(by: delta)
+            }
+            return nil
         }
 
         // Ignore keyboard shortcuts while the user is typing in a text field or text editor.

@@ -69,6 +69,7 @@ public final class LibraryStore {
     private var undoStack: [UndoSnapshot] = []
     private var redoStack: [UndoSnapshot] = []
     private var saveTask: Task<Void, Never>?
+    private var settingsSaveTask: Task<Void, Never>?
     private var hudDismissTask: Task<Void, Never>?
     private var exifTask: Task<Void, Never>?
 
@@ -474,6 +475,19 @@ public final class LibraryStore {
 
     public func clearRecentFolders() {
         updateSettings { $0.recentFolders.removeAll() }
+    }
+
+    /// Smoothly adjusts grid thumbnail size (clamped 110...320) with debounced settings persistence.
+    public func adjustThumbnailSize(by delta: Double) {
+        let clamped = min(320.0, max(110.0, settings.thumbnailSize + delta))
+        guard abs(clamped - settings.thumbnailSize) > 0.01 else { return }
+        settings.thumbnailSize = clamped
+        settingsSaveTask?.cancel()
+        settingsSaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let self else { return }
+            try? MetadataStore.saveSettings(self.settings, to: self.settingsDirectory)
+        }
     }
 
     public func refreshMemoryFootprint() {

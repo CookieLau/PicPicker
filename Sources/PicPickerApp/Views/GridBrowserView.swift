@@ -90,6 +90,10 @@ private struct PhotoGridCell: View {
         colorScheme == .dark ? Color(white: 0.14) : Color(white: 0.92)
     }
 
+    private var decodePixelSize: Int {
+        cellWidth <= 190 ? 380 : 640
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -97,7 +101,7 @@ private struct PhotoGridCell: View {
 
                 AsyncPhotoImageView(
                     url: photo.url,
-                    maxPixelSize: Int(cellWidth * 2),
+                    maxPixelSize: decodePixelSize,
                     isPreview: false,
                     pipeline: store.imagePipeline,
                     contentMode: .fill
