@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (e.g. 0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Universal macOS Release & Publish
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version metadata
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            RAW_VERSION="${{ inputs.version }}"
+            VERSION="${RAW_VERSION#v}"
+            TAG="v${VERSION}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Releasing PicPicker ${TAG} (version=${VERSION})"
+
+      - name: Show Swift & macOS environment
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Run unit tests (release gate)
+        run: swift test
+
+      - name: Build Universal macOS .app bundle (arm64 + x86_64)
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: bash ./scripts/build_app.sh --universal
+
+      - name: Verify Universal binary & bundle
+        run: |
+          lipo -info dist/PicPicker.app/Contents/MacOS/PicPicker
+          test -d dist/PicPicker.app/Contents/Resources/PicPicker_PicPickerCore.bundle
+          plutil -lint dist/PicPicker.app/Contents/Info.plist
+          codesign --verify --deep --strict dist/PicPicker.app
+
+      - name: Package ZIP and DMG + SHA256 checksums
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p release-assets
+          ZIP_NAME="PicPicker-${TAG}-macOS-universal.zip"
+          DMG_NAME="PicPicker-${TAG}-macOS-universal.dmg"
+
+          # Create ZIP preserving macOS resource forks & signatures
+          ditto -c -k --sequesterRsrc --keepParent dist/PicPicker.app "release-assets/${ZIP_NAME}"
+
+          # Create drag-to-Applications DMG
+          DMG_STAGING="dist/dmg-staging"
+          rm -rf "${DMG_STAGING}"
+          mkdir -p "${DMG_STAGING}"
+          cp -R dist/PicPicker.app "${DMG_STAGING}/PicPicker.app"
+          ln -s /Applications "${DMG_STAGING}/Applications"
+
+          hdiutil create \
+            -volname "PicPicker ${TAG}" \
+            -srcfolder "${DMG_STAGING}" \
+            -ov \
+            -format UDZO \
+            "release-assets/${DMG_NAME}"
+
+          # Generate SHA-256 checksums
+          (cd release-assets && shasum -a 256 "${ZIP_NAME}" "${DMG_NAME}" > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+          ls -lh release-assets/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: PicPicker ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            release-assets/*.zip
+            release-assets/*.dmg
+            release-assets/SHA256SUMS.txt
+
+      - name: Upload workflow_dispatch release artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PicPicker-${{ steps.meta.outputs.tag }}-release
+          path: release-assets/*
+          retention-days: 14

@@ -305,7 +305,7 @@ public final class ImagePipeline: @unchecked Sendable {
     }
 
     /// Bridges synchronous ImageIO decoding onto `decodeQueue` while bounding concurrency via `decodeSemaphore`.
-    private func performDecode<T>(_ work: @escaping (_ isCancelled: () -> Bool) -> T?) async -> T? {
+    private func performDecode<T>(_ work: @escaping @Sendable (_ isCancelled: () -> Bool) -> T?) async -> T? {
         if Task.isCancelled { return nil }
 
         let flag = CancellationFlag()

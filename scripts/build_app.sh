@@ -6,8 +6,22 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 APP_NAME="PicPicker"
 BUNDLE_ID="com.cookielau.PicPicker"
-VERSION="0.1.0"
-BUILD_NUMBER="1"
+VERSION="${VERSION:-0.1.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
+UNIVERSAL=0
+
+for arg in "$@"; do
+    case "${arg}" in
+        --universal)
+            UNIVERSAL=1
+            ;;
+        *)
+            echo "Unknown argument: ${arg}" >&2
+            echo "Usage: $0 [--universal]" >&2
+            exit 1
+            ;;
+    esac
+done
 
 DIST_DIR="${ROOT_DIR}/dist"
 APP_BUNDLE="${DIST_DIR}/${APP_NAME}.app"
@@ -32,9 +46,16 @@ select_sdk() {
     fi
 }
 
-echo "==> Building ${APP_NAME} (release)..."
+SPM_BUILD_ARGS=(-c release)
+if [[ "${UNIVERSAL}" -eq 1 ]]; then
+    SPM_BUILD_ARGS+=(--arch arm64 --arch x86_64)
+    echo "==> Building ${APP_NAME} v${VERSION} (release, universal arm64 + x86_64)..."
+else
+    echo "==> Building ${APP_NAME} v${VERSION} (release)..."
+fi
+
 USE_SWIFTC_FALLBACK=0
-if ! swift build -c release 2>/tmp/picpicker_spm_err.log; then
+if ! swift build "${SPM_BUILD_ARGS[@]}" 2>/tmp/picpicker_spm_err.log; then
     echo "Notice: swift build failed (likely CommandLineTools ManifestAPI mismatch); falling back to direct swiftc build."
     USE_SWIFTC_FALLBACK=1
 fi
@@ -43,7 +64,7 @@ rm -rf "${APP_BUNDLE}"
 mkdir -p "${MACOS_DIR}" "${FRAMEWORKS_DIR}" "${RESOURCES_DIR}"
 
 if [[ "${USE_SWIFTC_FALLBACK}" -eq 0 ]]; then
-    BIN_DIR="$(swift build -c release --show-bin-path)"
+    BIN_DIR="$(swift build "${SPM_BUILD_ARGS[@]}" --show-bin-path)"
     EXECUTABLE_SRC="${BIN_DIR}/${APP_NAME}"
     RESOURCE_BUNDLE_SRC="${BIN_DIR}/${RESOURCE_BUNDLE_NAME}"
 
@@ -57,6 +78,9 @@ if [[ "${USE_SWIFTC_FALLBACK}" -eq 0 ]]; then
 
     if [[ -d "${RESOURCE_BUNDLE_SRC}" ]]; then
         cp -R "${RESOURCE_BUNDLE_SRC}" "${RESOURCES_DIR}/${RESOURCE_BUNDLE_NAME}"
+    else
+        echo "Error: Resource bundle not found at ${RESOURCE_BUNDLE_SRC}" >&2
+        exit 1
     fi
 else
     SDK_PATH="$(select_sdk)"
@@ -154,7 +178,14 @@ EOF
 
 plutil -lint "${CONTENTS_DIR}/Info.plist"
 
+if command -v codesign >/dev/null 2>&1; then
+    echo "==> Applying ad-hoc code signature..."
+    codesign --force --deep --sign - "${APP_BUNDLE}"
+    codesign --verify --deep --strict "${APP_BUNDLE}"
+fi
+
 echo ""
 echo "==> Build succeeded: ${APP_BUNDLE}"
+echo "    Version:    ${VERSION} (${BUILD_NUMBER})"
 echo "    To launch:  open \"${APP_BUNDLE}\""
 echo "    To install: cp -R \"${APP_BUNDLE}\" /Applications/"

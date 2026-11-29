@@ -7,6 +7,11 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
@@ -17,8 +22,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Show Swift version
-        run: swift --version
+      - name: Show Swift & macOS environment
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Lint localization files & verify EN/zh-Hans key parity
+        run: |
+          plutil -lint Sources/PicPickerCore/Resources/en.lproj/Localizable.strings
+          plutil -lint Sources/PicPickerCore/Resources/zh-Hans.lproj/Localizable.strings
+          python3 - <<'PYEOF'
+          import plistlib, subprocess, sys
+
+          def load_strings(path):
+              raw = subprocess.check_output(["plutil", "-convert", "xml1", "-o", "-", path])
+              return set(plistlib.loads(raw).keys())
+
+          en = load_strings("Sources/PicPickerCore/Resources/en.lproj/Localizable.strings")
+          zh = load_strings("Sources/PicPickerCore/Resources/zh-Hans.lproj/Localizable.strings")
+          missing_zh = sorted(en - zh)
+          missing_en = sorted(zh - en)
+          if missing_zh or missing_en:
+              print(f"Missing in zh-Hans: {missing_zh}")
+              print(f"Missing in en: {missing_en}")
+              sys.exit(1)
+          print(f"Localization parity OK: {len(en)} keys matched in en and zh-Hans.")
+          PYEOF
 
       - name: Build (debug)
         run: swift build
@@ -29,9 +58,21 @@ jobs:
       - name: Build macOS .app bundle
         run: bash ./scripts/build_app.sh
 
-      - name: Verify .app bundle structure
+      - name: Verify .app bundle structure & signature
         run: |
           test -x dist/PicPicker.app/Contents/MacOS/PicPicker
           test -f dist/PicPicker.app/Contents/Info.plist
           test -d dist/PicPicker.app/Contents/Resources/PicPicker_PicPickerCore.bundle
           plutil -lint dist/PicPicker.app/Contents/Info.plist
+          codesign --verify --deep --strict dist/PicPicker.app
+          du -sh dist/PicPicker.app
+
+      - name: Archive CI preview bundle
+        run: ditto -c -k --sequesterRsrc --keepParent dist/PicPicker.app dist/PicPicker-macOS-CI.zip
+
+      - name: Upload CI .app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PicPicker-macOS-CI
+          path: dist/PicPicker-macOS-CI.zip
+          retention-days: 7
