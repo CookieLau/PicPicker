@@ -10,6 +10,11 @@ import Observation
 public final class LocalizationManager {
     public static let shared = LocalizationManager()
 
+    /// URL of the bundled macOS `.icns` app icon inside `PicPickerCore`'s resource bundle.
+    public nonisolated static var appIconURL: URL? {
+        Bundle.module.url(forResource: "AppIcon", withExtension: "icns")
+    }
+
     /// Sentinel value used to detect missing keys in `.strings` tables.
     private nonisolated static let missingSentinel = "\u{0000}__PICPICKER_MISSING_KEY__"
 

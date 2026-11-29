@@ -3,11 +3,24 @@ import PicPickerCore
 import SwiftUI
 
 /// AppKit delegate ensuring PicPicker activates as a regular foreground macOS app
-/// both when launched via `swift run` and as a bundled `.app`.
+/// both when launched via `swift run` and as a bundled `.app`, loads the Dock icon,
+/// and flushes pending catalog writes on quit.
+@MainActor
 final class PicPickerAppDelegate: NSObject, NSApplicationDelegate {
+    weak var store: LibraryStore?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")
+            ?? LocalizationManager.appIconURL,
+           let iconImage = NSImage(contentsOf: iconURL) {
+            NSApp.applicationIconImage = iconImage
+        }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        store?.persistCatalogImmediately()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -25,6 +38,9 @@ struct PicPickerApp: App {
             MainWorkspaceView(store: store)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 960, minHeight: 620)
+                .onAppear {
+                    appDelegate.store = store
+                }
         }
         .defaultSize(width: 1360, height: 860)
         .commands {

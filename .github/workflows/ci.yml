@@ -62,6 +62,7 @@ jobs:
         run: |
           test -x dist/PicPicker.app/Contents/MacOS/PicPicker
           test -f dist/PicPicker.app/Contents/Info.plist
+          test -f dist/PicPicker.app/Contents/Resources/AppIcon.icns
           test -d dist/PicPicker.app/Contents/Resources/PicPicker_PicPickerCore.bundle
           plutil -lint dist/PicPicker.app/Contents/Info.plist
           codesign --verify --deep --strict dist/PicPicker.app
