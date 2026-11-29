@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    name: Build, Test & Bundle (macOS 15)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build (debug)
+        run: swift build
+
+      - name: Run unit tests
+        run: swift test --enable-code-coverage
+
+      - name: Build macOS .app bundle
+        run: bash ./scripts/build_app.sh
+
+      - name: Verify .app bundle structure
+        run: |
+          test -x dist/PicPicker.app/Contents/MacOS/PicPicker
+          test -f dist/PicPicker.app/Contents/Info.plist
+          test -d dist/PicPicker.app/Contents/Resources/PicPicker_PicPickerCore.bundle
+          plutil -lint dist/PicPicker.app/Contents/Info.plist
