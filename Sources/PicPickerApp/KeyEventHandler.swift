@@ -17,7 +17,7 @@ public final class KeyEventHandler {
     public func install(store: LibraryStore) {
         uninstall()
         self.store = store
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel, .magnify]) { [weak self] event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel, .magnify, .leftMouseDown]) { [weak self] event in
             nonisolated(unsafe) let unsafeEvent = event
             let shouldConsume = MainActor.assumeIsolated {
                 self?.handle(unsafeEvent) == nil
@@ -68,9 +68,30 @@ public final class KeyEventHandler {
             return nil
         }
 
-        // Ignore keyboard shortcuts while the user is typing in a text field or text editor.
-        if let firstResponder = NSApp.keyWindow?.firstResponder,
+        // Clicking anywhere outside an active text field (e.g. clicking a photo) releases search focus
+        // so single-key culling shortcuts work immediately.
+        if event.type == .leftMouseDown {
+            if let window = event.window ?? NSApp.keyWindow,
+               let responderView = window.firstResponder as? NSView,
+               (responderView is NSTextView || responderView is NSTextField) {
+                let textContainer: NSView = (responderView as? NSTextView)?.delegate as? NSView ?? responderView
+                let clickPoint = textContainer.convert(event.locationInWindow, from: nil)
+                if !textContainer.bounds.contains(clickPoint) {
+                    window.makeFirstResponder(nil)
+                }
+            }
+            return event
+        }
+
+        // Ignore keyboard shortcuts while the user is typing in a text field or text editor,
+        // except Esc / Return which dismiss search focus so shortcuts resume immediately.
+        if let window = NSApp.keyWindow,
+           let firstResponder = window.firstResponder,
            firstResponder is NSTextView || firstResponder is NSTextField {
+            if event.keyCode == 53 || event.keyCode == 36 || event.keyCode == 76 {
+                window.makeFirstResponder(nil)
+                return nil
+            }
             return event
         }
 
