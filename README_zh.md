@@ -1,12 +1,22 @@
-# PicPicker
+<p align="center">
+  <img src="assets/AppIcon.png" width="96" height="96" alt="PicPicker App Icon" />
+</p>
 
-**专为 macOS 打造的极速、轻量级 Lightroom 风格选片工具——告别臃肿，专注选片。**
+<h1 align="center">PicPicker</h1>
 
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)](https://www.apple.com/macos/)
-[![Swift 6](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <strong>专为 macOS 打造的极速、轻量级 Lightroom 风格选片工具——告别臃肿，专注选片。</strong>
+</p>
 
-[English](README.md) | 简体中文
+<p align="center">
+  <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14+" /></a>
+  <a href="https://swift.org/"><img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | 简体中文
+</p>
 
 ---
 
@@ -26,6 +36,9 @@
 - **网格 / 放大 / 对比三视图** — 在缩略图**网格视图（`G`）**、全屏**放大视图（`E`）**以及双图并排**对比视图（`C`）**之间无缝切换，连拍挑锐度一目了然。
 - **超低内存 ImageIO 图像管线** — 使用 `CGImageSourceCreateThumbnailAtIndex` 直接从磁盘按需降采样，避免将 4000 万像素原图整张解码进内存；结合有界字节容量的 `NSCache`、并发解码信号量、`DispatchSource` 系统内存压力自动清理、EXIF 懒加载以及实时 `phys_footprint` 内存监控。
 - **无损 Sidecar 目录文件** — 所有星级、旗标、标签与自定义快捷键均保存在照片文件夹内的 `.picpicker.json` 文件中，不修改原图，不依赖中心数据库，随文件夹迁移。
+- **RAW + JPEG 智能合并** — 自动将同目录下同名 RAW 与 JPEG 合并为一项展示，星级、标签与移至废纸篓操作自动成对同步生效。
+- **一键导出筛选结果** — 将当前筛选出的精选照片批量复制或移动到目标文件夹，支持选择**全部（RAW + JPEG）**、**仅 JPEG / 普通格式**或**仅 RAW**，并可按星级自动归类到子文件夹。
+- **浅色 / 深色 / 跟随系统主题** — 在设置中一键切换外观主题，适配不同修图与选片环境。
 - **中英双语界面（English / 简体中文）** — 原生双语支持，随时切换。
 
 ---

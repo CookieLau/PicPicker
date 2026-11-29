@@ -18,6 +18,7 @@
 "toolbar.settings" = "设置";
 "toolbar.clear_filters" = "清除筛选";
 "toolbar.sort" = "排序";
+"toolbar.export" = "导出";
 
 /* Sort options */
 "sort.file_name" = "文件名";
@@ -100,6 +101,8 @@
 "inspector.file_size" = "文件大小";
 "inspector.date_taken" = "拍摄时间";
 "inspector.format_raw" = "RAW";
+"inspector.paired_raw" = "关联 RAW";
+"inspector.total_size" = "总大小";
 
 /* HUD / feedback messages */
 "hud.rating_set" = "已评 %d★";
@@ -145,6 +148,12 @@
 "settings.language.system" = "跟随系统";
 "settings.language.en" = "English";
 "settings.language.zh" = "简体中文";
+"settings.appearance" = "外观主题";
+"settings.appearance.system" = "跟随系统";
+"settings.appearance.light" = "浅色";
+"settings.appearance.dark" = "深色";
+"settings.pair_raw_jpeg" = "合并 RAW + JPEG 同名照片";
+"settings.pair_raw_jpeg_tip" = "将同目录下同名 RAW 与 JPEG 合并为一项展示；评级、标签与移至废纸篓会成对同步生效。";
 "settings.memory_section" = "内存与缓存";
 "settings.thumb_cache_mb" = "缩略图缓存上限 (MB)";
 "settings.preview_cache_mb" = "大图预览缓存上限 (MB)";
@@ -182,3 +191,27 @@
 "menu.delete_rejected" = "删除废片…";
 "menu.manual" = "PicPicker 使用说明";
 "menu.manage_tags" = "管理标签…";
+"menu.export" = "导出当前筛选结果…";
+
+/* Export filtered photos sheet */
+"export.title" = "导出当前筛选照片";
+"export.subtitle" = "将当前筛选出的照片复制或移动到指定文件夹。";
+"export.count_summary" = "共 %d 张照片（%d 个文件 · %@）";
+"export.skipped_note" = "当前格式模式下将跳过 %d 张不匹配的照片。";
+"export.destination" = "目标文件夹";
+"export.choose_folder" = "选择文件夹…";
+"export.no_destination" = "尚未选择";
+"export.file_mode" = "导出文件类型";
+"export.mode.both" = "全部（RAW + JPEG）";
+"export.mode.jpeg_only" = "仅 JPEG / 普通格式";
+"export.mode.raw_only" = "仅 RAW";
+"export.operation" = "操作方式";
+"export.op.copy" = "复制文件";
+"export.op.move" = "移动文件";
+"export.organize_by_rating" = "按星级自动分文件夹";
+"export.confirm_button" = "开始导出";
+"export.cancel_button" = "取消";
+"export.result_success" = "已成功导出 %d 个文件（%@）。";
+"export.result_partial" = "已导出 %d 个文件，%d 个失败。";
+"export.reveal_destination" = "在访达中显示";
+"export.no_matching_files" = "当前导出格式下没有可导出的文件。";

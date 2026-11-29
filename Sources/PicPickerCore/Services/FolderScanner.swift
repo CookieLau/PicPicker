@@ -26,13 +26,32 @@ public enum FolderScanner {
 
     public static let supportedExtensions: Set<String> = standardExtensions.union(rawExtensions)
 
-    public static func scan(folderURL: URL, includeSubfolders: Bool = false) async throws -> [PhotoItem] {
+    private static let companionExtensions: Set<String> = ["jpg", "jpeg", "heic", "heif"]
+
+    private struct PairKey: Hashable {
+        let parentRelativeDir: String
+        let stemLowercased: String
+    }
+
+    public static func scan(
+        folderURL: URL,
+        includeSubfolders: Bool = false,
+        pairRAWWithJPEG: Bool = true
+    ) async throws -> [PhotoItem] {
         try await Task.detached(priority: .userInitiated) {
-            try scanSync(folderURL: folderURL, includeSubfolders: includeSubfolders)
+            try scanSync(
+                folderURL: folderURL,
+                includeSubfolders: includeSubfolders,
+                pairRAWWithJPEG: pairRAWWithJPEG
+            )
         }.value
     }
 
-    private static func scanSync(folderURL: URL, includeSubfolders: Bool) throws -> [PhotoItem] {
+    private static func scanSync(
+        folderURL: URL,
+        includeSubfolders: Bool,
+        pairRAWWithJPEG: Bool
+    ) throws -> [PhotoItem] {
         let fm = FileManager.default
         let resolvedRoot = folderURL.standardizedFileURL.resolvingSymlinksInPath()
 
@@ -132,9 +151,57 @@ public enum FolderScanner {
             }
         }
 
+        if pairRAWWithJPEG {
+            items = pairRAWAndCompanionItems(items)
+        }
+
         items.sort { lhs, rhs in
             lhs.relativePath.localizedStandardCompare(rhs.relativePath) == .orderedAscending
         }
         return items
+    }
+
+    private static func pairRAWAndCompanionItems(_ items: [PhotoItem]) -> [PhotoItem] {
+        var groups: [PairKey: [PhotoItem]] = [:]
+        var orderedKeys: [PairKey] = []
+
+        for item in items {
+            let parentDir = (item.relativePath as NSString).deletingLastPathComponent
+            let lastComponent = (item.relativePath as NSString).lastPathComponent
+            let stemLowercased = (lastComponent as NSString).deletingPathExtension.lowercased()
+            let key = PairKey(parentRelativeDir: parentDir, stemLowercased: stemLowercased)
+            if groups[key] == nil {
+                orderedKeys.append(key)
+            }
+            groups[key, default: []].append(item)
+        }
+
+        var result: [PhotoItem] = []
+        result.reserveCapacity(items.count)
+
+        for key in orderedKeys {
+            guard let group = groups[key] else { continue }
+            let rawItems = group.filter(\.isRAW)
+            let companionItems = group.filter { companionExtensions.contains($0.fileExtension) }
+
+            if rawItems.count == 1,
+               companionItems.count == 1,
+               let raw = rawItems.first,
+               var companion = companionItems.first {
+                companion.pairedRAWURL = raw.url
+                companion.pairedRAWRelativePath = raw.relativePath
+                companion.pairedRAWFileExtension = raw.fileExtension
+                companion.pairedRAWFileSize = raw.fileSize
+                result.append(companion)
+
+                for other in group where other.id != raw.id && other.id != companion.id {
+                    result.append(other)
+                }
+            } else {
+                result.append(contentsOf: group)
+            }
+        }
+
+        return result
     }
 }

@@ -38,7 +38,7 @@ public final class KeyEventHandler {
         guard let store else { return event }
 
         // Ignore keyboard shortcuts while any modal sheet is presented.
-        if store.showTagManager || store.showDeleteRejectedSheet || store.showHelpManual || store.showSettings {
+        if store.showTagManager || store.showDeleteRejectedSheet || store.showExportSheet || store.showHelpManual || store.showSettings {
             return event
         }
 

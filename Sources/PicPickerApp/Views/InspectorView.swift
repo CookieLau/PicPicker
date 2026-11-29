@@ -30,7 +30,7 @@ struct InspectorView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.5))
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     // MARK: - Quick Culling Controls Card
@@ -81,19 +81,34 @@ struct InspectorView: View {
                     .disabled(photo.rating >= 5)
                 }
 
-                Button {
-                    store.toggleReject()
-                } label: {
-                    Label(
-                        store.l10n.t(photo.isRejected ? "inspector.unreject" : "inspector.reject"),
-                        systemImage: photo.isRejected ? "arrow.uturn.backward.circle.fill" : "xmark.circle.fill"
-                    )
-                    .font(.system(size: 12, weight: .medium))
-                    .frame(maxWidth: .infinity)
+                if photo.isRejected {
+                    Button {
+                        store.toggleReject()
+                    } label: {
+                        Label(
+                            store.l10n.t("inspector.unreject"),
+                            systemImage: "arrow.uturn.backward.circle.fill"
+                        )
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(hex: "#FF453A"))
+                    .controlSize(.regular)
+                } else {
+                    Button {
+                        store.toggleReject()
+                    } label: {
+                        Label(
+                            store.l10n.t("inspector.reject"),
+                            systemImage: "xmark.circle.fill"
+                        )
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(photo.isRejected ? Color(hex: "#FF453A") : Color.secondary.opacity(0.35))
-                .controlSize(.regular)
             }
         }
     }
@@ -253,7 +268,16 @@ struct InspectorView: View {
             VStack(alignment: .leading, spacing: 7) {
                 metadataRow(label: store.l10n.t("sort.file_name"), value: photo.fileName)
                 metadataRow(label: "Path", value: photo.relativePath)
-                metadataRow(label: store.l10n.t("inspector.file_size"), value: photo.formattedFileSize)
+
+                if photo.isRAWPaired {
+                    if let pairedRAWName = photo.pairedRAWURL?.lastPathComponent {
+                        metadataRow(label: "Paired RAW", value: pairedRAWName)
+                    }
+                    metadataRow(label: store.l10n.t("inspector.file_size"), value: photo.formattedFileSize)
+                    metadataRow(label: "Total Size", value: photo.formattedTotalFileSize)
+                } else {
+                    metadataRow(label: store.l10n.t("inspector.file_size"), value: photo.formattedFileSize)
+                }
 
                 HStack(alignment: .center) {
                     Text("Format")
@@ -263,13 +287,16 @@ struct InspectorView: View {
                     HStack(spacing: 5) {
                         Text(photo.fileExtension.uppercased())
                             .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                        if photo.isRAW {
-                            Text(store.l10n.t("inspector.format_raw"))
+                        if let badge = photo.badgeLabel {
+                            Text(badge)
                                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 5)
+                                .padding(.horizontal, 5.5)
                                 .padding(.vertical, 1.5)
-                                .background(Color.accentColor, in: Capsule())
+                                .background(
+                                    (photo.isRAWPaired ? Color.teal : Color.orange).opacity(0.9),
+                                    in: Capsule()
+                                )
                         }
                     }
                 }
@@ -278,7 +305,7 @@ struct InspectorView: View {
                     .padding(.vertical, 2)
 
                 Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([photo.url])
+                    NSWorkspace.shared.activateFileViewerSelecting(photo.allURLs)
                 } label: {
                     Label("Reveal in Finder", systemImage: "finder")
                         .font(.system(size: 12, weight: .medium))
@@ -335,6 +362,7 @@ private struct InspectorCard<Trailing: View, Content: View>: View {
     let icon: String
     let trailing: Trailing
     let content: Content
+    @Environment(\.colorScheme) private var colorScheme
 
     init(
         title: String,
@@ -367,11 +395,14 @@ private struct InspectorCard<Trailing: View, Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color(nsColor: .windowBackgroundColor).opacity(0.85))
+                .fill(Color(nsColor: .controlBackgroundColor))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                .strokeBorder(
+                    Color.primary.opacity(colorScheme == .dark ? 0.1 : 0.08),
+                    lineWidth: 1
+                )
         )
     }
 }

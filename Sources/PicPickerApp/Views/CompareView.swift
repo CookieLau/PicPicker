@@ -4,6 +4,11 @@ import SwiftUI
 /// Side-by-side 2-up comparison view for picking the sharpest shot between a champion and challengers.
 struct CompareView: View {
     @Bindable var store: LibraryStore
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var stageContainerBackground: Color {
+        colorScheme == .dark ? Color(white: 0.08) : Color(white: 0.92)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,7 +35,7 @@ struct CompareView: View {
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.black.opacity(0.9))
+                .background(stageContainerBackground)
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
@@ -173,12 +178,17 @@ private struct ComparePhotoPane: View {
     let photo: PhotoItem?
     let isPrimary: Bool
     @Bindable var store: LibraryStore
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var paneStageBackground: Color {
+        colorScheme == .dark ? Color(white: 0.06) : Color(white: 0.95)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             if let photo {
                 ZStack {
-                    Color.black
+                    paneStageBackground
 
                     AsyncPhotoImageView(
                         url: photo.url,
@@ -191,7 +201,7 @@ private struct ComparePhotoPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     if photo.isRejected {
-                        Color.black.opacity(0.38)
+                        Color.black.opacity(colorScheme == .dark ? 0.38 : 0.26)
                             .allowsHitTesting(false)
                     }
 
@@ -204,17 +214,20 @@ private struct ComparePhotoPane: View {
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
                                 .background(
-                                    (isPrimary ? Color.accentColor : Color.secondary).opacity(0.85),
+                                    (isPrimary ? Color.accentColor : Color.secondary).opacity(0.88),
                                     in: Capsule()
                                 )
 
-                            if photo.isRAW {
-                                Text(store.l10n.t("inspector.format_raw"))
+                            if let badge = photo.badgeLabel {
+                                Text(badge)
                                     .font(.system(size: 10, weight: .bold, design: .rounded))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
-                                    .background(Color.black.opacity(0.68), in: Capsule())
+                                    .background(
+                                        (photo.isRAWPaired ? Color.teal : Color.orange).opacity(0.88),
+                                        in: Capsule()
+                                    )
                             }
 
                             Spacer()
@@ -248,14 +261,16 @@ private struct ComparePhotoPane: View {
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.25))
+                .background(Color(nsColor: .controlBackgroundColor).opacity(colorScheme == .dark ? 0.35 : 0.75))
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(
-                    isPrimary ? Color.accentColor.opacity(0.75) : Color.white.opacity(0.14),
+                    isPrimary
+                        ? Color.accentColor.opacity(0.75)
+                        : Color.primary.opacity(colorScheme == .dark ? 0.16 : 0.12),
                     lineWidth: isPrimary ? 1.5 : 1
                 )
         )
@@ -268,10 +283,11 @@ private struct ComparePhotoPane: View {
             HStack(spacing: 8) {
                 Text(photo.fileName)
                     .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                Text(photo.formattedFileSize)
+                Text(photo.formattedTotalFileSize)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
 

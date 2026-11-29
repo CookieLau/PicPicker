@@ -33,10 +33,25 @@ struct PicPickerApp: App {
     @NSApplicationDelegateAdaptor(PicPickerAppDelegate.self) private var appDelegate
     private let store = LibraryStore()
 
+    private var preferredColorScheme: ColorScheme? {
+        switch store.settings.appearance {
+        case .system:
+            return nil
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        }
+    }
+
+    private var exportMenuTitle: String {
+        store.l10n.t("menu.export")
+    }
+
     var body: some Scene {
         WindowGroup {
             MainWorkspaceView(store: store)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(preferredColorScheme)
                 .frame(minWidth: 960, minHeight: 620)
                 .onAppear {
                     appDelegate.store = store
@@ -73,6 +88,14 @@ struct PicPickerApp: App {
 
             // Library Menu
             CommandMenu(store.l10n.t("sidebar.library")) {
+                Button(exportMenuTitle) {
+                    store.showExportSheet = true
+                }
+                .keyboardShortcut("e", modifiers: [.command])
+                .disabled(store.filteredPhotos.isEmpty)
+
+                Divider()
+
                 Button(store.l10n.t("menu.manage_tags")) {
                     store.showTagManager = true
                 }

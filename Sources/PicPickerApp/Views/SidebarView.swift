@@ -20,7 +20,6 @@ public struct SidebarView: View {
                 .padding(.bottom, 8)
 
             Divider()
-                .opacity(0.35)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -34,7 +33,6 @@ public struct SidebarView: View {
 
             if store.filter.isActive {
                 Divider()
-                    .opacity(0.35)
                 Button {
                     store.filter.reset()
                 } label: {
@@ -48,7 +46,7 @@ public struct SidebarView: View {
                 .padding(12)
             }
         }
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.65))
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     // MARK: - Search Bar
@@ -78,11 +76,11 @@ public struct SidebarView: View {
         .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(nsColor: .controlBackgroundColor))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
         )
     }
 
@@ -173,14 +171,14 @@ public struct SidebarView: View {
                     .padding(.vertical, 2)
                     .background(
                         Capsule()
-                            .fill(isSelected ? accent.opacity(0.22) : Color.white.opacity(0.06))
+                            .fill(isSelected ? accent.opacity(0.22) : Color.primary.opacity(0.07))
                     )
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isSelected ? Color.white.opacity(0.1) : Color.clear)
+                    .fill(isSelected ? Color.primary.opacity(0.09) : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -220,7 +218,7 @@ public struct SidebarView: View {
                             .padding(.vertical, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(Color.white.opacity(isLit ? 0.08 : 0.03))
+                                    .fill(Color.primary.opacity(isLit ? 0.09 : 0.04))
                             )
                     }
                     .buttonStyle(.plain)
@@ -338,11 +336,11 @@ public struct SidebarView: View {
                         .padding(.vertical, 1)
                         .background(
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(Color.white.opacity(0.08))
+                                .fill(Color.primary.opacity(0.07))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
+                                .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.75)
                         )
                 }
 

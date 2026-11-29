@@ -40,7 +40,8 @@ public struct MainWorkspaceView: View {
         }
         .animation(.easeOut(duration: 0.18), value: store.hudMessage?.id)
         .background(Color(nsColor: .windowBackgroundColor))
-        .navigationTitle(windowTitle)
+        .navigationTitle(l10n.t("app.name"))
+        .navigationSubtitle(store.currentFolderURL?.lastPathComponent ?? "")
         .toolbar {
             if store.currentFolderURL != nil {
                 workspaceToolbar
@@ -51,6 +52,9 @@ public struct MainWorkspaceView: View {
         }
         .sheet(isPresented: $store.showDeleteRejectedSheet) {
             DeleteRejectedSheet(store: store)
+        }
+        .sheet(isPresented: $store.showExportSheet) {
+            ExportSheet(store: store)
         }
         .sheet(isPresented: $store.showHelpManual) {
             HelpManualView(store: store)
@@ -85,11 +89,13 @@ public struct MainWorkspaceView: View {
         }
     }
 
-    private var windowTitle: String {
-        if let folder = store.currentFolderURL {
-            return "\(folder.lastPathComponent) — \(l10n.t("app.name"))"
+    private var exportToolbarLabel: String {
+        let key = "toolbar.export"
+        let resolved = l10n.t(key)
+        if resolved != key {
+            return resolved
         }
-        return l10n.t("app.name")
+        return l10n.effectiveLanguageCode == "zh-Hans" ? "导出筛选结果" : "Export Picks"
     }
 
     // MARK: - Welcome Screen
@@ -103,7 +109,7 @@ public struct MainWorkspaceView: View {
                         Circle()
                             .fill(
                                 LinearGradient(
-                                    colors: [Color(hex: "#0A84FF").opacity(0.28), Color(hex: "#5E5CE6").opacity(0.18)],
+                                    colors: [Color.accentColor.opacity(0.22), Color(hex: "#5E5CE6").opacity(0.14)],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
@@ -112,7 +118,7 @@ public struct MainWorkspaceView: View {
 
                         Image(systemName: "camera.aperture")
                             .font(.system(size: 36, weight: .light))
-                            .foregroundStyle(Color(hex: "#64D2FF"))
+                            .foregroundStyle(Color.accentColor)
                     }
 
                     VStack(spacing: 6) {
@@ -149,12 +155,12 @@ public struct MainWorkspaceView: View {
                 .frame(maxWidth: 620)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.white.opacity(isDropTargeted ? 0.08 : 0.035))
+                        .fill(isDropTargeted ? Color.accentColor.opacity(0.08) : Color(nsColor: .controlBackgroundColor))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(
-                            isDropTargeted ? Color.accentColor : Color.white.opacity(0.1),
+                            isDropTargeted ? Color.accentColor : Color.primary.opacity(0.12),
                             style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1, dash: isDropTargeted ? [6, 4] : [])
                         )
                 )
@@ -177,7 +183,7 @@ public struct MainWorkspaceView: View {
                                     HStack(spacing: 10) {
                                         Image(systemName: "folder.fill")
                                             .font(.system(size: 14))
-                                            .foregroundStyle(Color(hex: "#0A84FF"))
+                                            .foregroundStyle(Color.accentColor)
 
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(url.lastPathComponent)
@@ -201,7 +207,11 @@ public struct MainWorkspaceView: View {
                                     .padding(.vertical, 8)
                                     .background(
                                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(Color.white.opacity(0.04))
+                                            .fill(Color(nsColor: .controlBackgroundColor))
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
                                     )
                                     .contentShape(Rectangle())
                                 }
@@ -238,7 +248,7 @@ public struct MainWorkspaceView: View {
             .padding(40)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(nsColor: .underPageBackgroundColor).opacity(0.85))
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private func quickTipCard(key: String, text: String) -> some View {
@@ -250,11 +260,11 @@ public struct MainWorkspaceView: View {
                 .padding(.vertical, 4)
                 .background(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(Color.white.opacity(0.1))
+                        .fill(Color.primary.opacity(0.08))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.75)
+                        .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.75)
                 )
 
             Text(text)
@@ -268,7 +278,11 @@ public struct MainWorkspaceView: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.white.opacity(0.035))
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
         )
     }
 
@@ -317,10 +331,10 @@ public struct MainWorkspaceView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
-        .background(Color.black.opacity(0.25))
+        .background(Color(nsColor: .underPageBackgroundColor))
     }
 
     // MARK: - Top Toolbar
@@ -380,6 +394,15 @@ public struct MainWorkspaceView: View {
                 }
                 .help(l10n.t("toolbar.clear_filters"))
             }
+
+            // Export Filtered Picks
+            Button {
+                store.showExportSheet = true
+            } label: {
+                Label(exportToolbarLabel, systemImage: "square.and.arrow.up")
+            }
+            .disabled(store.filteredPhotos.isEmpty)
+            .help(exportToolbarLabel)
 
             // Delete Rejected with red badge
             Button {
@@ -498,7 +521,7 @@ public struct MainWorkspaceView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 28)
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.9))
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     // MARK: - Floating HUD Toast
@@ -517,12 +540,12 @@ public struct MainWorkspaceView: View {
         .padding(.vertical, 9)
         .background(
             Capsule(style: .continuous)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.45), radius: 12, y: 4)
+                .fill(.regularMaterial)
+                .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
         )
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75)
         )
         .allowsHitTesting(false)
     }

@@ -18,6 +18,7 @@
 "toolbar.settings" = "Settings";
 "toolbar.clear_filters" = "Clear Filters";
 "toolbar.sort" = "Sort";
+"toolbar.export" = "Export";
 
 /* Sort options */
 "sort.file_name" = "File Name";
@@ -100,6 +101,8 @@
 "inspector.file_size" = "File Size";
 "inspector.date_taken" = "Date Taken";
 "inspector.format_raw" = "RAW";
+"inspector.paired_raw" = "Paired RAW";
+"inspector.total_size" = "Total Size";
 
 /* HUD / feedback messages */
 "hud.rating_set" = "Rated %d★";
@@ -145,6 +148,12 @@
 "settings.language.system" = "Follow System";
 "settings.language.en" = "English";
 "settings.language.zh" = "简体中文";
+"settings.appearance" = "Appearance";
+"settings.appearance.system" = "System";
+"settings.appearance.light" = "Light";
+"settings.appearance.dark" = "Dark";
+"settings.pair_raw_jpeg" = "Group RAW + JPEG pairs";
+"settings.pair_raw_jpeg_tip" = "Shows matching RAW and JPEG files as one item; rating, tagging, and trashing apply to both.";
 "settings.memory_section" = "Memory & Cache";
 "settings.thumb_cache_mb" = "Thumbnail Cache Limit (MB)";
 "settings.preview_cache_mb" = "Preview Cache Limit (MB)";
@@ -182,3 +191,27 @@
 "menu.delete_rejected" = "Delete Rejected Photos…";
 "menu.manual" = "PicPicker Manual";
 "menu.manage_tags" = "Manage Tags…";
+"menu.export" = "Export Filtered Picks...";
+
+/* Export filtered photos sheet */
+"export.title" = "Export Filtered Photos";
+"export.subtitle" = "Copy or move the currently filtered photos to a target folder.";
+"export.count_summary" = "%d photos (%d files · %@)";
+"export.skipped_note" = "%d photos will be skipped under this format filter.";
+"export.destination" = "Destination Folder";
+"export.choose_folder" = "Choose Folder...";
+"export.no_destination" = "Not selected";
+"export.file_mode" = "Files to Export";
+"export.mode.both" = "All (RAW + JPEG)";
+"export.mode.jpeg_only" = "JPEG / Standard Only";
+"export.mode.raw_only" = "RAW Only";
+"export.operation" = "Action";
+"export.op.copy" = "Copy Files";
+"export.op.move" = "Move Files";
+"export.organize_by_rating" = "Organize into Star Rating subfolders";
+"export.confirm_button" = "Export Now";
+"export.cancel_button" = "Cancel";
+"export.result_success" = "Exported %d files (%@) successfully.";
+"export.result_partial" = "Exported %d files; %d failed.";
+"export.reveal_destination" = "Reveal in Finder";
+"export.no_matching_files" = "No files match the selected export format.";

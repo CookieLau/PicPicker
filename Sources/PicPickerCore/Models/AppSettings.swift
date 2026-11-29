@@ -9,9 +9,20 @@ public enum AppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
+/// Supported UI appearance / color scheme options.
+public enum AppAppearance: String, Codable, CaseIterable, Identifiable, Sendable {
+    case system
+    case light
+    case dark
+
+    public var id: String { rawValue }
+}
+
 /// User preferences persisted across application sessions.
 public struct AppSettings: Codable, Equatable, Sendable {
     public var language: AppLanguage
+    public var appearance: AppAppearance
+    public var pairRAWWithJPEG: Bool
     public var thumbnailCacheLimitMB: Int
     public var previewCacheLimitMB: Int
     public var scanSubfolders: Bool
@@ -30,9 +41,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
         autoAdvanceAfterReject: Bool = true,
         showMemoryInStatusBar: Bool = true,
         thumbnailSize: Double = 180,
-        recentFolders: [String] = []
+        recentFolders: [String] = [],
+        appearance: AppAppearance = .system,
+        pairRAWWithJPEG: Bool = true
     ) {
         self.language = language
+        self.appearance = appearance
+        self.pairRAWWithJPEG = pairRAWWithJPEG
         self.thumbnailCacheLimitMB = thumbnailCacheLimitMB
         self.previewCacheLimitMB = previewCacheLimitMB
         self.scanSubfolders = scanSubfolders
@@ -46,6 +61,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.language = try container.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .system
+        self.appearance = try container.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system
+        self.pairRAWWithJPEG = try container.decodeIfPresent(Bool.self, forKey: .pairRAWWithJPEG) ?? true
         self.thumbnailCacheLimitMB = try container.decodeIfPresent(Int.self, forKey: .thumbnailCacheLimitMB) ?? 80
         self.previewCacheLimitMB = try container.decodeIfPresent(Int.self, forKey: .previewCacheLimitMB) ?? 150
         self.scanSubfolders = try container.decodeIfPresent(Bool.self, forKey: .scanSubfolders) ?? false

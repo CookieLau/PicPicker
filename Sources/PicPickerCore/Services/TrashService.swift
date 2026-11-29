@@ -27,12 +27,25 @@ public enum TrashService {
             var failures: [(id: String, message: String)] = []
 
             for photo in photos {
-                do {
-                    try fm.trashItem(at: photo.url, resultingItemURL: nil)
+                var allSucceeded = true
+                var firstErrorMessage: String?
+
+                for fileURL in photo.allURLs {
+                    do {
+                        try fm.trashItem(at: fileURL, resultingItemURL: nil)
+                    } catch {
+                        allSucceeded = false
+                        if firstErrorMessage == nil {
+                            firstErrorMessage = error.localizedDescription
+                        }
+                    }
+                }
+
+                if allSucceeded {
                     trashedIDs.insert(photo.id)
-                    reclaimedBytes += max(0, photo.fileSize)
-                } catch {
-                    failures.append((id: photo.id, message: error.localizedDescription))
+                    reclaimedBytes += max(0, photo.totalFileSize)
+                } else {
+                    failures.append((id: photo.id, message: firstErrorMessage ?? "Failed to move file to Trash."))
                 }
             }
 
@@ -46,7 +59,7 @@ public enum TrashService {
 
     public static func totalSize(of photos: [PhotoItem]) -> Int64 {
         photos.reduce(into: Int64(0)) { partial, photo in
-            partial += max(0, photo.fileSize)
+            partial += max(0, photo.totalFileSize)
         }
     }
 }

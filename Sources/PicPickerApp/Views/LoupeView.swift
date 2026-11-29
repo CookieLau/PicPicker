@@ -5,12 +5,17 @@ import SwiftUI
 /// High-resolution single-photo inspection view with 1:1 pan zoom and memory-efficient filmstrip.
 struct LoupeView: View {
     @Bindable var store: LibraryStore
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var fullResImage: NSImage?
     @State private var isLoadingFullRes: Bool = false
     @State private var panOffset: CGSize = .zero
     @State private var dragBaseOffset: CGSize = .zero
     @State private var isHoveringStage: Bool = false
+
+    private var stageBackground: Color {
+        colorScheme == .dark ? Color(white: 0.08) : Color(white: 0.93)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,13 +56,16 @@ struct LoupeView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                if photo.isRAW {
-                    Text(store.l10n.t("inspector.format_raw"))
+                if let badge = photo.badgeLabel {
+                    Text(badge)
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.85), in: Capsule())
+                        .background(
+                            (photo.isRAWPaired ? Color.teal : Color.orange).opacity(0.88),
+                            in: Capsule()
+                        )
                 }
 
                 Text(indexText)
@@ -128,16 +136,28 @@ struct LoupeView: View {
             .help("\(store.l10n.t("shortcut.global.reject")) (X)")
 
             // Zoom 100% toggle (Z)
-            Button {
-                store.isLoupeZoomed.toggle()
-            } label: {
-                Label("100%", systemImage: store.isLoupeZoomed ? "minus.magnifyingglass" : "plus.magnifyingglass")
-                    .font(.system(size: 12, weight: .medium))
+            if store.isLoupeZoomed {
+                Button {
+                    store.isLoupeZoomed.toggle()
+                } label: {
+                    Label("100%", systemImage: "minus.magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.accentColor)
+                .controlSize(.small)
+                .help("\(store.l10n.t("shortcut.global.zoom")) (Z)")
+            } else {
+                Button {
+                    store.isLoupeZoomed.toggle()
+                } label: {
+                    Label("100%", systemImage: "plus.magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("\(store.l10n.t("shortcut.global.zoom")) (Z)")
             }
-            .buttonStyle(.borderedProminent)
-            .tint(store.isLoupeZoomed ? Color.accentColor : Color.secondary.opacity(0.35))
-            .controlSize(.small)
-            .help("\(store.l10n.t("shortcut.global.zoom")) (Z)")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -153,7 +173,7 @@ struct LoupeView: View {
         let canGoNext = currentIdx < list.count - 1
 
         return ZStack {
-            Color.black.opacity(0.92)
+            stageBackground
 
             if store.isLoupeZoomed {
                 zoomedCanvas(for: photo)
@@ -278,10 +298,16 @@ struct LoupeView: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.primary)
                 .frame(width: 38, height: 38)
-                .background(Color.black.opacity(0.55), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(
+                    Circle().strokeBorder(
+                        Color.primary.opacity(colorScheme == .dark ? 0.22 : 0.14),
+                        lineWidth: 1
+                    )
+                )
+                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.12), radius: 4, y: 1)
         }
         .buttonStyle(.plain)
     }
@@ -308,7 +334,7 @@ struct LoupeView: View {
                 .padding(.vertical, 8)
             }
             .frame(height: 74)
-            .background(Color(nsColor: .controlBackgroundColor).opacity(0.75))
+            .background(Color(nsColor: .controlBackgroundColor))
             .onAppear {
                 if let id = store.selectedPhotoID {
                     proxy.scrollTo(id, anchor: .center)
@@ -333,6 +359,7 @@ struct LoupeView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private func resetZoomState() {
@@ -350,9 +377,12 @@ private struct FilmstripThumbnailCell: View {
     let isSelected: Bool
     let pipeline: ImagePipeline
     let onSelect: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
+            (colorScheme == .dark ? Color(white: 0.14) : Color(white: 0.88))
+
             AsyncPhotoImageView(
                 url: photo.url,
                 maxPixelSize: 160,
@@ -364,7 +394,7 @@ private struct FilmstripThumbnailCell: View {
             .clipped()
 
             if photo.isRejected {
-                Color.black.opacity(0.5)
+                Color.black.opacity(colorScheme == .dark ? 0.5 : 0.35)
             }
 
             VStack {

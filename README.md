@@ -1,12 +1,22 @@
-# PicPicker
+<p align="center">
+  <img src="assets/AppIcon.png" width="96" height="96" alt="PicPicker App Icon" />
+</p>
 
-**Fast, lightweight Lightroom-style photo culling for macOS — without the bloat.**
+<h1 align="center">PicPicker</h1>
 
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)](https://www.apple.com/macos/)
-[![Swift 6](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <strong>Fast, lightweight Lightroom-style photo culling for macOS — without the bloat.</strong>
+</p>
 
-English | [简体中文](README_zh.md)
+<p align="center">
+  <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14+" /></a>
+  <a href="https://swift.org/"><img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+</p>
+
+<p align="center">
+  English | <a href="README_zh.md">简体中文</a>
+</p>
 
 ---
 
@@ -26,6 +36,9 @@ After a trip or a shoot, you often return with hundreds or thousands of photos. 
 - **Grid, Loupe & Compare Views** — Seamlessly switch between Contact Sheet **Grid (`G`)**, full-frame **Loupe (`E`)** with zoom/pan, and side-by-side **Compare (`C`)** for picking the sharpest frame from bursts.
 - **Ultra-Low Memory ImageIO Pipeline** — Uses `CGImageSourceCreateThumbnailAtIndex` downsampling directly from disk without decoding full 40MP+ bitmaps, backed by byte-bounded `NSCache`, concurrency throttling, automatic `DispatchSource` memory-pressure purging, lazy EXIF extraction, and a live `phys_footprint` memory monitor.
 - **Non-Destructive Sidecar Catalog** — All ratings, flags, tags, and custom shortcuts are stored in a portable `.picpicker.json` sidecar file inside the folder—no monolithic database, no photo file modification.
+- **RAW + JPEG Smart Pairing** — Automatically groups matching RAW and JPEG files in the same folder into a single item so ratings, tags, and Trash operations stay synchronized across both files.
+- **Export Filtered Picks** — Batch copy or move currently filtered photos to a target folder, choose **All (RAW + JPEG)**, **JPEG / Standard Only**, or **RAW Only**, and optionally organize outputs into star-rating subfolders.
+- **Light, Dark & System Themes** — Switch seamlessly between **System**, **Light**, and **Dark** appearances in Settings.
 - **Bilingual UI (English / 简体中文)** — Full localization with instant language switching.
 
 ---

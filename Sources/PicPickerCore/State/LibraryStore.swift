@@ -50,6 +50,7 @@ public final class LibraryStore {
     // MARK: - Sheet / Modal State
     public var showTagManager: Bool = false
     public var showDeleteRejectedSheet: Bool = false
+    public var showExportSheet: Bool = false
     public var showHelpManual: Bool = false
     public var showSettings: Bool = false
     public var errorMessage: String?
@@ -152,11 +153,13 @@ public final class LibraryStore {
         do {
             var scanned = try await FolderScanner.scan(
                 folderURL: url,
-                includeSubfolders: settings.scanSubfolders
+                includeSubfolders: settings.scanSubfolders,
+                pairRAWWithJPEG: settings.pairRAWWithJPEG
             )
             let catalog = MetadataStore.loadCatalog(for: url)
             for idx in scanned.indices {
-                if let meta = catalog.photos[scanned[idx].id] {
+                if let meta = catalog.photos[scanned[idx].id]
+                    ?? scanned[idx].pairedRAWRelativePath.flatMap({ catalog.photos[$0] }) {
                     scanned[idx].rating = meta.rating
                     scanned[idx].isRejected = meta.isRejected
                     scanned[idx].tagIDs = meta.tagIDs
@@ -326,6 +329,15 @@ public final class LibraryStore {
             }
             persistCatalogImmediately()
             refreshExifForSelection()
+        }
+        return result
+    }
+
+    // MARK: - Export
+    public func exportFilteredPhotos(options: ExportOptions) async -> ExportResult {
+        let result = await ExportService.export(photos: filteredPhotos, options: options)
+        if options.operation == .move && result.exportedFileCount > 0 {
+            await reloadCurrentFolder()
         }
         return result
     }
@@ -501,6 +513,9 @@ public final class LibraryStore {
             let meta = photo.toMetadata()
             if !meta.isEmpty {
                 dict[photo.id] = meta
+                if let rawRel = photo.pairedRAWRelativePath {
+                    dict[rawRel] = meta
+                }
             }
         }
         let catalog = FolderCatalog(version: 1, photos: dict, updatedAt: Date())
@@ -528,9 +543,13 @@ public final class LibraryStore {
             currentExif = nil
             return
         }
-        let url = photo.url
+        let primaryURL = photo.pairedRAWURL ?? photo.url
+        let fallbackURL = photo.pairedRAWURL != nil ? photo.url : nil
         exifTask = Task { [weak self] in
-            let exif = await ExifReader.read(from: url)
+            var exif = await ExifReader.read(from: primaryURL)
+            if exif.cameraModel == nil && exif.pixelWidth == nil, let fallbackURL {
+                exif = await ExifReader.read(from: fallbackURL)
+            }
             guard !Task.isCancelled else { return }
             self?.currentExif = exif
         }

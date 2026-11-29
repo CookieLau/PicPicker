@@ -49,6 +49,7 @@ public struct DeleteRejectedSheet: View {
             footerView
         }
         .frame(width: 560, height: 480)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     // MARK: - Header
@@ -166,22 +167,31 @@ public struct DeleteRejectedSheet: View {
                                     .lineLimit(1)
                                     .truncationMode(.middle)
 
-                                if photo.isRAW {
-                                    Text(store.l10n.t("inspector.format_raw"))
+                                if let badge = photo.badgeLabel {
+                                    Text(badge)
                                         .font(.system(size: 9, weight: .bold))
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 1)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1.5)
                                         .background(
                                             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                                .fill(Color.orange.opacity(0.2))
+                                                .fill((photo.isRAWPaired ? Color.accentColor : Color.orange).opacity(0.18))
                                         )
-                                        .foregroundStyle(.orange)
+                                        .foregroundStyle(photo.isRAWPaired ? Color.accentColor : Color.orange)
                                 }
                             }
 
-                            Text(photo.formattedFileSize)
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                Text(photo.formattedTotalFileSize)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+
+                                if photo.isRAWPaired {
+                                    Text(isChinese ? "· RAW + JPEG 将一并移至废纸篓" : "· RAW + JPEG trashed together")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                            }
                         }
 
                         Spacer()
@@ -200,7 +210,11 @@ public struct DeleteRejectedSheet: View {
                     .padding(.vertical, 7)
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.7))
+                            .fill(Color(nsColor: .controlBackgroundColor))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
                     )
                 }
             }

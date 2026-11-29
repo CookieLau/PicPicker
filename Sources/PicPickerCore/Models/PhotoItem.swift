@@ -130,6 +130,11 @@ public struct PhotoItem: Identifiable, Hashable, Sendable {
     public let modificationDate: Date?
     public let isRAW: Bool
 
+    public var pairedRAWURL: URL? = nil
+    public var pairedRAWRelativePath: String? = nil
+    public var pairedRAWFileExtension: String? = nil
+    public var pairedRAWFileSize: Int64 = 0
+
     public var rating: Int {
         didSet {
             let clamped = min(max(rating, 0), 5)
@@ -153,7 +158,11 @@ public struct PhotoItem: Identifiable, Hashable, Sendable {
         isRAW: Bool = false,
         rating: Int = 0,
         isRejected: Bool = false,
-        tagIDs: Set<UUID> = []
+        tagIDs: Set<UUID> = [],
+        pairedRAWURL: URL? = nil,
+        pairedRAWRelativePath: String? = nil,
+        pairedRAWFileExtension: String? = nil,
+        pairedRAWFileSize: Int64 = 0
     ) {
         self.id = id ?? relativePath
         self.url = url
@@ -167,6 +176,44 @@ public struct PhotoItem: Identifiable, Hashable, Sendable {
         self.rating = min(max(rating, 0), 5)
         self.isRejected = isRejected
         self.tagIDs = tagIDs
+        self.pairedRAWURL = pairedRAWURL
+        self.pairedRAWRelativePath = pairedRAWRelativePath
+        self.pairedRAWFileExtension = pairedRAWFileExtension
+        self.pairedRAWFileSize = pairedRAWFileSize
+    }
+
+    /// Returns `true` when this photo is a display companion paired with a RAW file.
+    public var isRAWPaired: Bool {
+        pairedRAWURL != nil
+    }
+
+    /// Combined byte size of the primary file and any paired RAW file.
+    public var totalFileSize: Int64 {
+        fileSize + pairedRAWFileSize
+    }
+
+    /// Human-readable combined file size string formatted with standard macOS file byte counts.
+    public var formattedTotalFileSize: String {
+        ByteCountFormatter.string(fromByteCount: totalFileSize, countStyle: .file)
+    }
+
+    /// All underlying file URLs associated with this photo item (primary plus paired RAW if present).
+    public var allURLs: [URL] {
+        if let pairedRAWURL {
+            return [url, pairedRAWURL]
+        }
+        return [url]
+    }
+
+    /// Compact format badge label for display in thumbnails and inspector (e.g. `"RAW+JPG"`, `"ARW"`, or `nil`).
+    public var badgeLabel: String? {
+        if isRAWPaired {
+            return "RAW+\(fileExtension.uppercased())"
+        }
+        if isRAW {
+            return fileExtension.uppercased()
+        }
+        return nil
     }
 
     /// Returns `true` when the photo has a star rating between 1 and 5.

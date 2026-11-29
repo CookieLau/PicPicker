@@ -75,6 +75,7 @@ private struct PhotoGridCell: View {
     let isSelected: Bool
     let cellWidth: CGFloat
     @Bindable var store: LibraryStore
+    @Environment(\.colorScheme) private var colorScheme
 
     private var imageHeight: CGFloat {
         max(84, (cellWidth * 0.72).rounded())
@@ -85,9 +86,15 @@ private struct PhotoGridCell: View {
         return store.tags.filter { photo.tagIDs.contains($0.id) }
     }
 
+    private var thumbnailCanvasBackground: Color {
+        colorScheme == .dark ? Color(white: 0.14) : Color(white: 0.92)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
+                thumbnailCanvasBackground
+
                 AsyncPhotoImageView(
                     url: photo.url,
                     maxPixelSize: Int(cellWidth * 2),
@@ -100,19 +107,23 @@ private struct PhotoGridCell: View {
                 .clipped()
 
                 if photo.isRejected {
-                    Color.black.opacity(0.48)
+                    Color.black.opacity(colorScheme == .dark ? 0.48 : 0.34)
                 }
 
                 // Top badges
                 VStack {
                     HStack(alignment: .top) {
-                        if photo.isRAW {
-                            Text(store.l10n.t("inspector.format_raw"))
+                        if let badge = photo.badgeLabel {
+                            Text(badge)
                                 .font(.system(size: 9, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 5)
+                                .padding(.horizontal, 5.5)
                                 .padding(.vertical, 2)
-                                .background(Color.black.opacity(0.68), in: Capsule())
+                                .background(
+                                    (photo.isRAWPaired ? Color.teal : Color.orange).opacity(0.88),
+                                    in: Capsule()
+                                )
+                                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                         }
 
                         Spacer(minLength: 4)
@@ -171,7 +182,7 @@ private struct PhotoGridCell: View {
                                 )
                         }
                     } else {
-                        Text(photo.formattedFileSize)
+                        Text(photo.formattedTotalFileSize)
                             .font(.system(size: 9.5))
                             .foregroundStyle(.tertiary)
                     }
@@ -182,17 +193,25 @@ private struct PhotoGridCell: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(Color(nsColor: .controlBackgroundColor).opacity(0.85))
+            .background(Color(nsColor: .controlBackgroundColor))
         }
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(
-                    isSelected ? Color.accentColor : Color.primary.opacity(0.1),
+                    isSelected
+                        ? Color.accentColor
+                        : Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.12),
                     lineWidth: isSelected ? 2.5 : 1
                 )
         )
-        .shadow(color: isSelected ? Color.accentColor.opacity(0.28) : .clear, radius: 4, y: 1)
+        .shadow(
+            color: isSelected
+                ? Color.accentColor.opacity(0.28)
+                : (colorScheme == .dark ? .clear : Color.black.opacity(0.06)),
+            radius: isSelected ? 4 : 2,
+            y: 1
+        )
         .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .onTapGesture(count: 2) {
             store.selectPhoto(id: photo.id)
@@ -261,7 +280,7 @@ private struct PhotoGridCell: View {
         Divider()
 
         Button {
-            NSWorkspace.shared.activateFileViewerSelecting([photo.url])
+            NSWorkspace.shared.activateFileViewerSelecting(photo.allURLs)
         } label: {
             Label("Reveal in Finder", systemImage: "finder")
         }

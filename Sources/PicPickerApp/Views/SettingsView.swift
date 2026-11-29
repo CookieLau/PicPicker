@@ -13,6 +13,23 @@ public struct SettingsView: View {
         store.l10n.effectiveLanguageCode == "zh-Hans"
     }
 
+    private func tr(_ key: String, en: String, zh: String) -> String {
+        let resolved = store.l10n.t(key)
+        if resolved != key {
+            return resolved
+        }
+        return isChinese ? zh : en
+    }
+
+    private var appearanceBinding: Binding<AppAppearance> {
+        Binding(
+            get: { store.settings.appearance },
+            set: { newValue in
+                store.updateSettings { $0.appearance = newValue }
+            }
+        )
+    }
+
     private var languageBinding: Binding<AppLanguage> {
         Binding(
             get: { store.settings.language },
@@ -58,6 +75,20 @@ public struct SettingsView: View {
         )
     }
 
+    private var pairRAWWithJPEGBinding: Binding<Bool> {
+        Binding(
+            get: { store.settings.pairRAWWithJPEG },
+            set: { newValue in
+                store.updateSettings { $0.pairRAWWithJPEG = newValue }
+                if store.currentFolderURL != nil {
+                    Task {
+                        await store.reloadCurrentFolder()
+                    }
+                }
+            }
+        )
+    }
+
     private var autoAdvanceRateBinding: Binding<Bool> {
         Binding(
             get: { store.settings.autoAdvanceAfterRate },
@@ -82,8 +113,18 @@ public struct SettingsView: View {
             Divider()
 
             Form {
-                // Language Section
+                // Appearance & Language Section
                 Section {
+                    Picker(tr("settings.appearance", en: "Appearance", zh: "外观主题"), selection: appearanceBinding) {
+                        Text(tr("settings.appearance.system", en: "System", zh: "跟随系统"))
+                            .tag(AppAppearance.system)
+                        Text(tr("settings.appearance.light", en: "Light", zh: "浅色"))
+                            .tag(AppAppearance.light)
+                        Text(tr("settings.appearance.dark", en: "Dark", zh: "深色"))
+                            .tag(AppAppearance.dark)
+                    }
+                    .pickerStyle(.segmented)
+
                     Picker(store.l10n.t("settings.language"), selection: languageBinding) {
                         Text(store.l10n.t("settings.language.system"))
                             .tag(AppLanguage.system)
@@ -145,6 +186,20 @@ public struct SettingsView: View {
 
                 // Workflow Section
                 Section(store.l10n.t("settings.workflow_section")) {
+                    Toggle(
+                        tr("settings.pair_raw_jpeg", en: "Group RAW + JPEG pairs", zh: "自动合并 RAW + JPEG 同名配对"),
+                        isOn: pairRAWWithJPEGBinding
+                    )
+                    Text(
+                        tr(
+                            "settings.pair_raw_jpeg_tip",
+                            en: "Shows matching RAW and JPEG files as one item; rating, tagging, and trashing apply to both.",
+                            zh: "将同名 RAW 与 JPEG 合并为一条记录展示；星级、标签与废片操作将同时生效。"
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                     Toggle(store.l10n.t("settings.scan_subfolders"), isOn: scanSubfoldersBinding)
                     Toggle(store.l10n.t("settings.auto_advance_rate"), isOn: autoAdvanceRateBinding)
                     Toggle(store.l10n.t("settings.auto_advance_reject"), isOn: autoAdvanceRejectBinding)
@@ -155,7 +210,8 @@ public struct SettingsView: View {
             Divider()
             footerView
         }
-        .frame(width: 480, height: 480)
+        .frame(width: 480, height: 540)
+        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
             store.refreshMemoryFootprint()
         }
