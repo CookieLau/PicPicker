@@ -1,0 +1,184 @@
+/* App name & welcome screen */
+"app.name" = "PicPicker";
+"welcome.title" = "欢迎使用 PicPicker";
+"welcome.subtitle" = "轻量高效的原生照片筛选工具";
+"welcome.open_folder" = "打开文件夹…";
+"welcome.drop_hint" = "或将照片文件夹拖拽到此处";
+"welcome.recent_folders" = "最近打开";
+"welcome.quick_tips_title" = "快速上手";
+
+/* Toolbar & view modes */
+"toolbar.open_folder" = "打开文件夹";
+"toolbar.grid" = "网格";
+"toolbar.loupe" = "大图";
+"toolbar.compare" = "对比";
+"toolbar.inspector" = "信息面板";
+"toolbar.delete_rejected" = "删除废片";
+"toolbar.help" = "使用说明";
+"toolbar.settings" = "设置";
+"toolbar.clear_filters" = "清除筛选";
+"toolbar.sort" = "排序";
+
+/* Sort options */
+"sort.file_name" = "文件名";
+"sort.date_modified" = "修改日期";
+"sort.rating_desc" = "星级（高到低）";
+"sort.file_size_desc" = "文件大小（大到小）";
+"sort.ascending" = "升序";
+"sort.descending" = "降序";
+
+/* Sidebar & filters */
+"sidebar.library" = "图库";
+"sidebar.filters" = "筛选条件";
+"sidebar.all_photos" = "全部照片";
+"sidebar.unrated" = "未评级";
+"sidebar.rated" = "已评级";
+"sidebar.rejected" = "废片";
+"sidebar.rating_filter" = "星级筛选";
+"sidebar.rating_any" = "不限星级";
+"sidebar.rating_at_least" = "%d★ 及以上";
+"sidebar.rating_exact" = "仅 %d★";
+"sidebar.rating_unrated" = "仅未评级";
+"sidebar.reject_filter" = "废片状态";
+"sidebar.reject_all" = "显示全部";
+"sidebar.reject_hide" = "隐藏废片";
+"sidebar.reject_only" = "仅看废片";
+"sidebar.tags" = "标签";
+"sidebar.tag_match_all" = "全部匹配";
+"sidebar.tag_match_any" = "任一匹配";
+"sidebar.manage_tags" = "管理标签…";
+"sidebar.search_placeholder" = "搜索文件名…";
+"sidebar.reset_filters" = "重置筛选";
+
+/* Tag categories & tag manager */
+"tag.category.scene" = "场景";
+"tag.category.person" = "人物";
+"tag.category.custom" = "自定义";
+"tag.add_new" = "新建标签";
+"tag.edit" = "编辑标签";
+"tag.delete" = "删除标签";
+"tag.name_placeholder" = "标签名称";
+"tag.shortcut_label" = "快捷键";
+"tag.shortcut_placeholder" = "单个字母键 (A–Z)";
+"tag.color_label" = "颜色";
+"tag.manager_title" = "标签管理";
+"tag.manager_subtitle" = "创建标签并绑定单键快捷键，实现高速选片分类";
+"tag.no_shortcut" = "无";
+
+/* Shortcut validation & global shortcut labels */
+"shortcut.invalid_char" = "快捷键必须是单个英文字母 (A–Z)";
+"shortcut.reserved" = "按键“%@”已被全局快捷键占用";
+"shortcut.conflict" = "按键“%@”已分配给标签“%@”";
+"shortcut.global.clear_rating" = "清除星级";
+"shortcut.global.rate" = "设置星级（1–5 星）";
+"shortcut.global.reject" = "标记 / 取消废片";
+"shortcut.global.grid" = "网格视图";
+"shortcut.global.loupe" = "大图视图";
+"shortcut.global.compare" = "对比视图";
+"shortcut.global.zoom" = "切换 100% 缩放";
+"shortcut.global.fullscreen" = "切换全屏";
+"shortcut.global.help" = "打开使用说明";
+"shortcut.global.promote" = "提升星级 (+1★)";
+"shortcut.global.demote" = "降低星级 (-1★)";
+"shortcut.global.toggle_view" = "切换网格 / 大图视图";
+
+/* Inspector & EXIF */
+"inspector.title" = "信息面板";
+"inspector.no_selection" = "未选择照片";
+"inspector.file_info" = "文件信息";
+"inspector.exif" = "EXIF 拍摄参数";
+"inspector.rating" = "星级";
+"inspector.reject" = "标记为废片";
+"inspector.unreject" = "取消废片标记";
+"inspector.tags" = "标签";
+"inspector.promote" = "晋级 (+1★)";
+"inspector.demote" = "降级 (-1★)";
+"inspector.camera" = "相机";
+"inspector.lens" = "镜头";
+"inspector.exposure" = "曝光参数";
+"inspector.resolution" = "分辨率";
+"inspector.file_size" = "文件大小";
+"inspector.date_taken" = "拍摄时间";
+"inspector.format_raw" = "RAW";
+
+/* HUD / feedback messages */
+"hud.rating_set" = "已评 %d★";
+"hud.rating_cleared" = "已清除星级";
+"hud.rejected" = "已标记为废片";
+"hud.unrejected" = "已取消废片";
+"hud.tag_added" = "已添加标签：%@";
+"hud.tag_removed" = "已移除标签：%@";
+"hud.promoted" = "已晋级至 %d★";
+"hud.demoted" = "已降级至 %d★";
+"hud.undo" = "已撤销：%@";
+"hud.redo" = "已重做：%@";
+
+/* Delete rejected sheet */
+"trash.title" = "将废片移至废纸篓";
+"trash.subtitle" = "确认后将选中的废片移至 macOS 废纸篓";
+"trash.empty_state" = "当前没有待删除的废片";
+"trash.count_summary" = "共 %d 张废片";
+"trash.reclaim_space" = "可释放空间：%@";
+"trash.confirm_button" = "移至废纸篓";
+"trash.cancel_button" = "取消";
+"trash.warning_recoverable" = "文件将被移至 macOS 废纸篓，您随时可以在访达中恢复。";
+"trash.result_success" = "已将 %d 张照片移至废纸篓";
+"trash.result_partial" = "已将 %d 张照片移至废纸篓（%d 张失败）";
+
+/* Compare view */
+"compare.title" = "对比视图";
+"compare.select_hint" = "请选择两张照片进行并排对比";
+"compare.pick_left" = "保留左侧";
+"compare.pick_right" = "保留右侧";
+"compare.swap" = "交换位置";
+
+/* Status bar */
+"status.showing_count" = "显示 %d / %d 张";
+"status.selected_index" = "第 %d 张";
+"status.rejected_count" = "%d 张废片";
+"status.memory_usage" = "内存：%@";
+"status.scanning" = "正在扫描文件夹…";
+
+/* Settings */
+"settings.title" = "设置";
+"settings.language" = "界面语言";
+"settings.language.system" = "跟随系统";
+"settings.language.en" = "English";
+"settings.language.zh" = "简体中文";
+"settings.memory_section" = "内存与缓存";
+"settings.thumb_cache_mb" = "缩略图缓存上限 (MB)";
+"settings.preview_cache_mb" = "大图预览缓存上限 (MB)";
+"settings.clear_cache" = "立即清理图片缓存";
+"settings.show_memory" = "在状态栏显示内存占用";
+"settings.workflow_section" = "选片流程";
+"settings.scan_subfolders" = "扫描时包含子文件夹";
+"settings.auto_advance_rate" = "评级后自动切换下一张";
+"settings.auto_advance_reject" = "标记废片后自动切换下一张";
+"settings.memory_tip" = "PicPicker 按需解码图片并严格限制缓存预算，即使面对海量 RAW 照片也能保持低内存流畅运行。";
+
+/* Manual / Help sheet */
+"manual.title" = "使用说明";
+"manual.tab.workflow" = "选片流程";
+"manual.tab.shortcuts" = "快捷键";
+"manual.tab.filtering" = "筛选与标签";
+"manual.tab.performance" = "性能与内存";
+"manual.workflow.intro" = "PicPicker 专为全键盘高速多轮选片而设计，帮您迅速从海量原片中挑出佳作。";
+"manual.workflow.step1.title" = "1. 打开照片文件夹";
+"manual.workflow.step1.body" = "将文件夹拖入窗口或点击“打开文件夹”。PicPicker 直接扫描 JPEG、HEIC、PNG、TIFF 及 RAW 原片，无需导入复制。";
+"manual.workflow.step2.title" = "2. 初筛 — 快速淘汰与打星";
+"manual.workflow.step2.body" = "使用方向键浏览照片：按 X 快速标记废片，按 1–5 评定星级，按 0 清除星级。";
+"manual.workflow.step3.title" = "3. 分类标签与细节对比";
+"manual.workflow.step3.body" = "使用自定义单键快捷键为场景或人物打标；按 C 进入并排对比视图、按 Z 切换 100% 细节放大，并用 ] / [ 晋级或降级。";
+"manual.workflow.step4.title" = "4. 安全清理废片";
+"manual.workflow.step4.body" = "点击“删除废片”即可一键将废片安全移至 macOS 废纸篓，随时可在访达中恢复。";
+"manual.shortcuts.global_section" = "内置全局快捷键";
+"manual.shortcuts.custom_section" = "自定义标签快捷键";
+"manual.filtering.body" = "在左侧边栏组合使用星级条件、废片可见性、文件名搜索以及多标签匹配（全部匹配 / 任一匹配），秒速定位目标照片。";
+"manual.performance.body" = "缩略图与预览图均通过 ImageIO 按目标尺寸直接降采样解码，避免全尺寸位图撑爆内存。您可在设置中自定义缓存上限或随时清理缓存。";
+
+/* Menu commands */
+"menu.open_folder" = "打开文件夹…";
+"menu.clear_cache" = "清理图片缓存";
+"menu.delete_rejected" = "删除废片…";
+"menu.manual" = "PicPicker 使用说明";
+"menu.manage_tags" = "管理标签…";

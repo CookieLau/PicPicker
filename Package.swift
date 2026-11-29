@@ -23,26 +23,17 @@ let package = Package(
             path: "Sources/PicPickerCore",
             resources: [
                 .process("Resources")
-            ],
-            swiftSettings: [
-                .swiftLanguageMode(.v5)
             ]
         ),
         .executableTarget(
             name: "PicPickerApp",
             dependencies: ["PicPickerCore"],
-            path: "Sources/PicPickerApp",
-            swiftSettings: [
-                .swiftLanguageMode(.v5)
-            ]
+            path: "Sources/PicPickerApp"
         ),
         .testTarget(
             name: "PicPickerCoreTests",
             dependencies: ["PicPickerCore"],
-            path: "Tests/PicPickerCoreTests",
-            swiftSettings: [
-                .swiftLanguageMode(.v5)
-            ]
+            path: "Tests/PicPickerCoreTests"
         )
     ]
 )

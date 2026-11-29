@@ -1,0 +1,184 @@
+/* App name & welcome screen */
+"app.name" = "PicPicker";
+"welcome.title" = "Welcome to PicPicker";
+"welcome.subtitle" = "Fast, lightweight photo culling for photographers";
+"welcome.open_folder" = "Open Folder…";
+"welcome.drop_hint" = "Or drag and drop a folder of photos here";
+"welcome.recent_folders" = "Recent Folders";
+"welcome.quick_tips_title" = "Quick Tips";
+
+/* Toolbar & view modes */
+"toolbar.open_folder" = "Open Folder";
+"toolbar.grid" = "Grid";
+"toolbar.loupe" = "Loupe";
+"toolbar.compare" = "Compare";
+"toolbar.inspector" = "Inspector";
+"toolbar.delete_rejected" = "Delete Rejected";
+"toolbar.help" = "Help";
+"toolbar.settings" = "Settings";
+"toolbar.clear_filters" = "Clear Filters";
+"toolbar.sort" = "Sort";
+
+/* Sort options */
+"sort.file_name" = "File Name";
+"sort.date_modified" = "Date Modified";
+"sort.rating_desc" = "Rating (High to Low)";
+"sort.file_size_desc" = "File Size (Largest First)";
+"sort.ascending" = "Ascending";
+"sort.descending" = "Descending";
+
+/* Sidebar & filters */
+"sidebar.library" = "Library";
+"sidebar.filters" = "Filters";
+"sidebar.all_photos" = "All Photos";
+"sidebar.unrated" = "Unrated";
+"sidebar.rated" = "Rated";
+"sidebar.rejected" = "Rejected";
+"sidebar.rating_filter" = "Rating";
+"sidebar.rating_any" = "Any Rating";
+"sidebar.rating_at_least" = "%d★ & Up";
+"sidebar.rating_exact" = "Exactly %d★";
+"sidebar.rating_unrated" = "Unrated Only";
+"sidebar.reject_filter" = "Reject Status";
+"sidebar.reject_all" = "Show All";
+"sidebar.reject_hide" = "Hide Rejected";
+"sidebar.reject_only" = "Rejected Only";
+"sidebar.tags" = "Tags";
+"sidebar.tag_match_all" = "Match All";
+"sidebar.tag_match_any" = "Match Any";
+"sidebar.manage_tags" = "Manage Tags…";
+"sidebar.search_placeholder" = "Search filename…";
+"sidebar.reset_filters" = "Reset Filters";
+
+/* Tag categories & tag manager */
+"tag.category.scene" = "Scene";
+"tag.category.person" = "Person";
+"tag.category.custom" = "Custom";
+"tag.add_new" = "Add Tag";
+"tag.edit" = "Edit Tag";
+"tag.delete" = "Delete Tag";
+"tag.name_placeholder" = "Tag name";
+"tag.shortcut_label" = "Shortcut";
+"tag.shortcut_placeholder" = "Single key (A–Z)";
+"tag.color_label" = "Color";
+"tag.manager_title" = "Tag Manager";
+"tag.manager_subtitle" = "Create tags and bind single-key shortcuts for rapid culling";
+"tag.no_shortcut" = "None";
+
+/* Shortcut validation & global shortcut labels */
+"shortcut.invalid_char" = "Shortcut must be a single letter (A–Z)";
+"shortcut.reserved" = "Key \"%@\" is reserved for a global shortcut";
+"shortcut.conflict" = "Key \"%@\" is already assigned to \"%@\"";
+"shortcut.global.clear_rating" = "Clear Rating";
+"shortcut.global.rate" = "Set Rating (1–5 Stars)";
+"shortcut.global.reject" = "Toggle Reject";
+"shortcut.global.grid" = "Grid View";
+"shortcut.global.loupe" = "Loupe View";
+"shortcut.global.compare" = "Compare View";
+"shortcut.global.zoom" = "Toggle 100% Zoom";
+"shortcut.global.fullscreen" = "Toggle Full Screen";
+"shortcut.global.help" = "Show User Manual";
+"shortcut.global.promote" = "Promote Rating (+1★)";
+"shortcut.global.demote" = "Demote Rating (-1★)";
+"shortcut.global.toggle_view" = "Toggle Grid / Loupe";
+
+/* Inspector & EXIF */
+"inspector.title" = "Inspector";
+"inspector.no_selection" = "No Photo Selected";
+"inspector.file_info" = "File Info";
+"inspector.exif" = "EXIF Metadata";
+"inspector.rating" = "Rating";
+"inspector.reject" = "Mark as Rejected";
+"inspector.unreject" = "Remove Reject";
+"inspector.tags" = "Tags";
+"inspector.promote" = "Promote (+1★)";
+"inspector.demote" = "Demote (-1★)";
+"inspector.camera" = "Camera";
+"inspector.lens" = "Lens";
+"inspector.exposure" = "Exposure";
+"inspector.resolution" = "Resolution";
+"inspector.file_size" = "File Size";
+"inspector.date_taken" = "Date Taken";
+"inspector.format_raw" = "RAW";
+
+/* HUD / feedback messages */
+"hud.rating_set" = "Rated %d★";
+"hud.rating_cleared" = "Rating Cleared";
+"hud.rejected" = "Marked as Rejected";
+"hud.unrejected" = "Reject Removed";
+"hud.tag_added" = "Added Tag: %@";
+"hud.tag_removed" = "Removed Tag: %@";
+"hud.promoted" = "Promoted to %d★";
+"hud.demoted" = "Demoted to %d★";
+"hud.undo" = "Undid: %@";
+"hud.redo" = "Redid: %@";
+
+/* Delete rejected sheet */
+"trash.title" = "Move Rejected Photos to Trash";
+"trash.subtitle" = "Review rejected photos before moving them to the macOS Trash";
+"trash.empty_state" = "No rejected photos to delete";
+"trash.count_summary" = "%d rejected photo(s) selected";
+"trash.reclaim_space" = "Reclaimable space: %@";
+"trash.confirm_button" = "Move to Trash";
+"trash.cancel_button" = "Cancel";
+"trash.warning_recoverable" = "Files will be moved to the macOS Trash and can be restored from Finder.";
+"trash.result_success" = "Moved %d photo(s) to Trash";
+"trash.result_partial" = "Moved %d photo(s) to Trash (%d failed)";
+
+/* Compare view */
+"compare.title" = "Compare";
+"compare.select_hint" = "Select two photos to compare side by side";
+"compare.pick_left" = "Keep Left";
+"compare.pick_right" = "Keep Right";
+"compare.swap" = "Swap";
+
+/* Status bar */
+"status.showing_count" = "Showing %d of %d";
+"status.selected_index" = "#%d";
+"status.rejected_count" = "%d Rejected";
+"status.memory_usage" = "Memory: %@";
+"status.scanning" = "Scanning folder…";
+
+/* Settings */
+"settings.title" = "Settings";
+"settings.language" = "Language";
+"settings.language.system" = "Follow System";
+"settings.language.en" = "English";
+"settings.language.zh" = "简体中文";
+"settings.memory_section" = "Memory & Cache";
+"settings.thumb_cache_mb" = "Thumbnail Cache Limit (MB)";
+"settings.preview_cache_mb" = "Preview Cache Limit (MB)";
+"settings.clear_cache" = "Clear Image Cache";
+"settings.show_memory" = "Show Memory Usage in Status Bar";
+"settings.workflow_section" = "Workflow";
+"settings.scan_subfolders" = "Include Subfolders When Scanning";
+"settings.auto_advance_rate" = "Auto-Advance After Rating";
+"settings.auto_advance_reject" = "Auto-Advance After Rejecting";
+"settings.memory_tip" = "PicPicker decodes images on demand with strict memory budgets to stay fast on large RAW libraries.";
+
+/* Manual / Help sheet */
+"manual.title" = "User Manual";
+"manual.tab.workflow" = "Workflow";
+"manual.tab.shortcuts" = "Shortcuts";
+"manual.tab.filtering" = "Filtering & Tags";
+"manual.tab.performance" = "Memory & Performance";
+"manual.workflow.intro" = "PicPicker is designed for fast, multi-pass photo culling using keyboard shortcuts.";
+"manual.workflow.step1.title" = "1. Open a Folder";
+"manual.workflow.step1.body" = "Drag a folder onto the window or click Open Folder. PicPicker scans JPEG, HEIC, PNG, TIFF, and RAW files without copying or importing them.";
+"manual.workflow.step2.title" = "2. First Pass — Rapid Reject & Rate";
+"manual.workflow.step2.body" = "Use arrow keys to browse. Press X to reject obvious misses, 1–5 to assign star ratings, and 0 to clear a rating.";
+"manual.workflow.step3.title" = "3. Tag & Compare Finals";
+"manual.workflow.step3.body" = "Press custom single-key shortcuts to tag scenes or people. Use Compare View (C) and 100% Zoom (Z) to pick the sharpest shot, and ] / [ to promote or demote.";
+"manual.workflow.step4.title" = "4. Clean Up Rejected Photos";
+"manual.workflow.step4.body" = "Filter by Rejected or click Delete Rejected to move unwanted files safely to the macOS Trash—recoverable anytime from Finder.";
+"manual.shortcuts.global_section" = "Built-in Global Shortcuts";
+"manual.shortcuts.custom_section" = "Custom Tag Shortcuts";
+"manual.filtering.body" = "Combine rating filters, reject visibility, filename search, and multi-tag matching (Match All / Match Any) in the left sidebar to narrow down any shoot in seconds.";
+"manual.performance.body" = "Thumbnails and previews are downsampled directly via ImageIO without loading full bitmaps into memory. You can tune cache limits or clear caches anytime in Settings.";
+
+/* Menu commands */
+"menu.open_folder" = "Open Folder…";
+"menu.clear_cache" = "Clear Image Cache";
+"menu.delete_rejected" = "Delete Rejected Photos…";
+"menu.manual" = "PicPicker Manual";
+"menu.manage_tags" = "Manage Tags…";
