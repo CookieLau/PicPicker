@@ -41,7 +41,6 @@ public struct MainWorkspaceView: View {
         .animation(.easeOut(duration: 0.18), value: store.hudMessage?.id)
         .background(Color(nsColor: .windowBackgroundColor))
         .navigationTitle(l10n.t("app.name"))
-        .navigationSubtitle(store.currentFolderURL?.lastPathComponent ?? "")
         .toolbar {
             if store.currentFolderURL != nil {
                 workspaceToolbar

@@ -1,3 +1,4 @@
+import AppKit
 import PicPickerCore
 import SwiftUI
 
@@ -14,9 +15,16 @@ public struct SidebarView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            if let folder = store.currentFolderURL {
+                currentFolderHeader(folder)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 10)
+                    .padding(.bottom, 6)
+            }
+
             searchBar
                 .padding(.horizontal, 12)
-                .padding(.top, 12)
+                .padding(.top, store.currentFolderURL == nil ? 12 : 4)
                 .padding(.bottom, 8)
 
             Divider()
@@ -47,6 +55,34 @@ public struct SidebarView: View {
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    // MARK: - Current Folder Header
+
+    private func currentFolderHeader(_ folder: URL) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "folder.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+
+            Text(folder.lastPathComponent)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([folder])
+            } label: {
+                Image(systemName: "arrow.up.forward.square")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(folder.path)
+        }
+        .help(folder.path)
     }
 
     // MARK: - Search Bar
