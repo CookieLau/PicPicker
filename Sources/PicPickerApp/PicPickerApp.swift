@@ -59,7 +59,15 @@ struct PicPickerApp: App {
         }
         .defaultSize(width: 1360, height: 860)
         .commands {
-            // File -> Open Folder (Cmd+O)
+            // PicPicker -> Settings (Cmd+,)
+            CommandGroup(replacing: .appSettings) {
+                Button(store.l10n.t("toolbar.settings")) {
+                    store.showSettings = true
+                }
+                .keyboardShortcut(",", modifiers: [.command])
+            }
+
+            // File -> Open Folder (Cmd+O) & Open Recent
             CommandGroup(replacing: .newItem) {
                 Button(store.l10n.t("menu.open_folder")) {
                     if let url = FolderPickerHelper.chooseFolder() {
@@ -69,6 +77,28 @@ struct PicPickerApp: App {
                     }
                 }
                 .keyboardShortcut("o", modifiers: [.command])
+
+                Menu(store.l10n.t("menu.open_recent")) {
+                    let recentPaths = store.settings.recentFolders.filter {
+                        FileManager.default.fileExists(atPath: $0)
+                    }
+                    if recentPaths.isEmpty {
+                        Text(store.l10n.t("menu.no_recent"))
+                    } else {
+                        ForEach(recentPaths, id: \.self) { path in
+                            let url = URL(fileURLWithPath: path)
+                            Button(url.lastPathComponent) {
+                                Task {
+                                    await store.openFolder(url)
+                                }
+                            }
+                        }
+                        Divider()
+                        Button(store.l10n.t("menu.clear_recent")) {
+                            store.clearRecentFolders()
+                        }
+                    }
+                }
             }
 
             // Edit -> Undo (Cmd+Z) / Redo (Cmd+Shift+Z)

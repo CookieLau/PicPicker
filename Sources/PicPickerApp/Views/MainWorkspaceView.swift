@@ -342,10 +342,39 @@ public struct MainWorkspaceView: View {
     @ToolbarContentBuilder
     private var workspaceToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
-            Button {
-                openFolderPanel()
+            Menu {
+                Button {
+                    openFolderPanel()
+                } label: {
+                    Label(l10n.t("menu.open_folder"), systemImage: "folder.badge.plus")
+                }
+
+                let recentPaths = store.settings.recentFolders.filter {
+                    FileManager.default.fileExists(atPath: $0)
+                }
+                if !recentPaths.isEmpty {
+                    Divider()
+                    Section(l10n.t("menu.open_recent")) {
+                        ForEach(recentPaths, id: \.self) { path in
+                            let url = URL(fileURLWithPath: path)
+                            Button {
+                                Task {
+                                    await store.openFolder(url)
+                                }
+                            } label: {
+                                Label(url.lastPathComponent, systemImage: "folder")
+                            }
+                        }
+                    }
+                    Divider()
+                    Button(l10n.t("menu.clear_recent"), role: .destructive) {
+                        store.clearRecentFolders()
+                    }
+                }
             } label: {
                 Label(l10n.t("toolbar.open_folder"), systemImage: "folder")
+            } primaryAction: {
+                openFolderPanel()
             }
             .help(l10n.t("toolbar.open_folder"))
         }

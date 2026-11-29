@@ -187,6 +187,9 @@
 
 /* Menu commands */
 "menu.open_folder" = "Open Folder…";
+"menu.open_recent" = "Open Recent";
+"menu.clear_recent" = "Clear Recent";
+"menu.no_recent" = "No Recent Folders";
 "menu.clear_cache" = "Clear Image Cache";
 "menu.delete_rejected" = "Delete Rejected Photos…";
 "menu.manual" = "PicPicker Manual";

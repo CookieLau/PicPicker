@@ -472,6 +472,10 @@ public final class LibraryStore {
         refreshMemoryFootprint()
     }
 
+    public func clearRecentFolders() {
+        updateSettings { $0.recentFolders.removeAll() }
+    }
+
     public func refreshMemoryFootprint() {
         memoryFootprintText = MemoryMonitor.currentFootprint().formatted
     }
