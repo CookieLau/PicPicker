@@ -7,7 +7,6 @@ final class RatingAndTagTests: XCTestCase {
     private var tempSettingsDir: URL!
 
     override func setUp() async throws {
-        try await super.setUp()
         tempSettingsDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("PicPicker-RatingAndTagTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempSettingsDir, withIntermediateDirectories: true)
@@ -18,7 +17,6 @@ final class RatingAndTagTests: XCTestCase {
             try? FileManager.default.removeItem(at: dir)
         }
         tempSettingsDir = nil
-        try await super.tearDown()
     }
 
     // MARK: - Helpers
