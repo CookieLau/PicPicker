@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-30
+
+### Changed
+
+- **Default Tag Filter Mode**: Changed multi-tag filtering default to **Match Any (OR)** for more intuitive travel-photo category browsing.
+
+### Fixed
+
+- **Sidebar Filter Navigation from Loupe Mode**: Switching sidebar filters (e.g., Rejected, Rated, Unrated, Stars, or Tags) while in Loupe/Compare mode now automatically returns to Grid view, resets zoom, and reconciles the selected photo to the new filtered set.
+
 ## [0.3.1] - 2026-11-30
 
 ### Added
