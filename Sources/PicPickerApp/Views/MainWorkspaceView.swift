@@ -255,6 +255,8 @@ public struct MainWorkspaceView: View {
                         quickTipCard(key: "X / ⌫", text: l10n.t("shortcut.global.reject"))
                         quickTipCard(key: "G / E / C", text: l10n.t("shortcut.global.toggle_view"))
                         quickTipCard(key: "Z / ?", text: l10n.t("shortcut.global.zoom"))
+                        quickTipCard(key: "⌘S", text: l10n.t("menu.write_metadata"))
+                        quickTipCard(key: "⌘E", text: l10n.t("menu.export"))
                     }
                 }
                 .frame(maxWidth: 620, alignment: .leading)

@@ -123,6 +123,9 @@
 "hud.clipping_off" = "Clipping Warning Off";
 "hud.xmp_exported" = "Exported %d XMP sidecars";
 "hud.metadata_written" = "Saved metadata: %d embedded, %d XMP";
+"hud.metadata_writing" = "Writing stars & tags to files…";
+"hud.metadata_nothing_to_save" = "No rated or tagged photos to save";
+"hud.cache_cleared" = "Image cache cleared";
 
 /* Delete rejected sheet */
 "trash.title" = "Move Rejected Photos to Trash";

@@ -123,6 +123,9 @@
 "hud.clipping_off" = "已关闭过曝/欠曝提示";
 "hud.xmp_exported" = "已导出 %d 个 XMP 附属文件";
 "hud.metadata_written" = "已写入元数据：%d 张内嵌，%d 个 XMP";
+"hud.metadata_writing" = "正在将星级与标签写入原文件…";
+"hud.metadata_nothing_to_save" = "当前没有已评分或已打标签的照片需要写入";
+"hud.cache_cleared" = "图片缓存已清理";
 
 /* Delete rejected sheet */
 "trash.title" = "将废片移至废纸篓";

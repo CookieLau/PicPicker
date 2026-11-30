@@ -410,21 +410,37 @@ public final class LibraryStore {
     }
 
     public func writeMetadataToOriginalFiles() async -> MetadataWriteResult {
-        let result = await EmbeddedMetadataService.writeMetadataToFiles(for: filteredPhotos, tags: tags)
         showHUD(
-            icon: "square.and.arrow.down.on.square.fill",
-            text: l10n.t("hud.metadata_written", result.embeddedCount, result.sidecarCount),
-            accentHex: "#34C759"
+            icon: "arrow.triangle.2.circlepath",
+            text: l10n.t("hud.metadata_writing"),
+            accentHex: "#0A84FF",
+            durationMs: 30_000
         )
+        let result = await EmbeddedMetadataService.writeMetadataToFiles(for: filteredPhotos, tags: tags)
+        if result.embeddedCount == 0 && result.sidecarCount == 0 && result.failures.isEmpty {
+            showHUD(
+                icon: "info.circle.fill",
+                text: l10n.t("hud.metadata_nothing_to_save"),
+                durationMs: 2400
+            )
+        } else {
+            showHUD(
+                icon: "checkmark.circle.fill",
+                text: l10n.t("hud.metadata_written", result.embeddedCount, result.sidecarCount),
+                accentHex: "#34C759",
+                durationMs: 2800
+            )
+        }
         return result
     }
 
     public func exportXmpSidecarsForFiltered() async -> XmpExportResult {
         let result = await XmpService.exportSidecars(for: filteredPhotos, tags: tags)
         showHUD(
-            icon: "doc.text.fill",
+            icon: "checkmark.circle.fill",
             text: l10n.t("hud.xmp_exported", result.writtenCount),
-            accentHex: "#34C759"
+            accentHex: "#34C759",
+            durationMs: 2600
         )
         return result
     }
@@ -570,6 +586,7 @@ public final class LibraryStore {
     public func clearImageCaches() {
         imagePipeline.clearAllCaches()
         refreshMemoryFootprint()
+        showHUD(icon: "checkmark.circle.fill", text: l10n.t("hud.cache_cleared"), accentHex: "#34C759", durationMs: 2000)
     }
 
     public func clearRecentFolders() {
@@ -698,11 +715,11 @@ public final class LibraryStore {
         imagePipeline.prefetch(urls: urls, maxPixelSize: 2200, isPreview: true)
     }
 
-    private func showHUD(icon: String, text: String, accentHex: String? = nil) {
+    private func showHUD(icon: String, text: String, accentHex: String? = nil, durationMs: Int = 1100) {
         hudDismissTask?.cancel()
         hudMessage = HUDMessage(icon: icon, text: text, accentHex: accentHex)
         hudDismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(1100))
+            try? await Task.sleep(for: .milliseconds(durationMs))
             guard !Task.isCancelled else { return }
             self?.hudMessage = nil
         }
