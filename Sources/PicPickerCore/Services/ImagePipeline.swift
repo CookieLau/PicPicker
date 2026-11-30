@@ -180,7 +180,7 @@ public final class ImagePipeline: @unchecked Sendable {
             prefetchLock.lock()
             let alreadyRunning = prefetchTasks[key] != nil
             if !alreadyRunning {
-                let task = Task(priority: .utility) { [weak self] in
+                let task = Task(priority: .utility) { @MainActor [weak self] in
                     guard let self else { return }
                     if isPreview {
                         _ = await self.preview(for: url, maxPixelSize: maxPixelSize)
