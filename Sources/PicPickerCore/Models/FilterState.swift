@@ -55,7 +55,7 @@ public struct FilterState: Equatable, Sendable {
         rejectMode: RejectFilterMode = .all,
         selectedTagIDs: Set<UUID> = [],
         excludedTagIDs: Set<UUID> = [],
-        tagMatchMode: TagMatchMode = .all,
+        tagMatchMode: TagMatchMode = .any,
         searchText: String = "",
         sortOption: SortOption = .fileName,
         sortAscending: Bool = true
@@ -87,7 +87,7 @@ public struct FilterState: Equatable, Sendable {
         rejectMode = .all
         selectedTagIDs = []
         excludedTagIDs = []
-        tagMatchMode = .all
+        tagMatchMode = .any
         searchText = ""
     }
 
