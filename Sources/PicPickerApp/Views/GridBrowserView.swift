@@ -22,7 +22,7 @@ struct GridBrowserView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(photos) { photo in
+                        ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
                             PhotoGridCell(
                                 photo: photo,
                                 isSelected: store.selectedPhotoID == photo.id,
@@ -30,6 +30,9 @@ struct GridBrowserView: View {
                                 store: store
                             )
                             .id(photo.id)
+                            .onAppear {
+                                prefetchUpcomingThumbnails(from: index, in: photos)
+                            }
                         }
                     }
                     .padding(14)
@@ -49,6 +52,18 @@ struct GridBrowserView: View {
                 }
             }
         }
+    }
+
+    private var decodePixelSize: Int {
+        cellWidth <= 190 ? 380 : 640
+    }
+
+    private func prefetchUpcomingThumbnails(from index: Int, in photos: [PhotoItem]) {
+        let start = index + 1
+        guard start < photos.count else { return }
+        let end = min(photos.count - 1, index + 12)
+        let urls = (start...end).map { photos[$0].url }
+        store.imagePipeline.prefetch(urls: urls, maxPixelSize: decodePixelSize, isPreview: false)
     }
 
     private var emptyStateView: some View {

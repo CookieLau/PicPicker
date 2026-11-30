@@ -66,14 +66,15 @@ public struct AsyncPhotoImageView: View {
     }
 
     public var body: some View {
+        let displayImage = image ?? pipeline.cachedImage(for: url, maxPixelSize: maxPixelSize, isPreview: isPreview)
         ZStack {
-            if let image {
-                Image(nsImage: image)
+            if let displayImage {
+                Image(nsImage: displayImage)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
             } else {
                 Rectangle()
-                    .fill(Color.white.opacity(0.04))
+                    .fill(Color.primary.opacity(0.05))
                     .overlay {
                         Image(systemName: "photo")
                             .font(.system(size: 18, weight: .light))
@@ -82,6 +83,10 @@ public struct AsyncPhotoImageView: View {
             }
         }
         .task(id: taskID) {
+            if let cached = pipeline.cachedImage(for: url, maxPixelSize: maxPixelSize, isPreview: isPreview) {
+                image = cached
+                return
+            }
             let loaded: NSImage?
             if isPreview {
                 loaded = await pipeline.preview(for: url, maxPixelSize: maxPixelSize)
