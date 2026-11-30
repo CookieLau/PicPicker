@@ -20,12 +20,12 @@ public final class ImagePipeline: @unchecked Sendable {
     private let fullResLock = NSLock()
     private var fullResCache: (url: URL, image: NSImage)?
 
-    private let decodeQueue = DispatchQueue(
-        label: "com.picpicker.image-decode",
-        qos: .userInitiated,
-        attributes: .concurrent
-    )
-    private let decodeSemaphore: DispatchSemaphore
+    private let decodeOperationQueue: OperationQueue
+
+    @MainActor
+    private var inFlightThumbnails: [NSString: Task<NSImage?, Never>] = [:]
+    @MainActor
+    private var inFlightPreviews: [NSString: Task<NSImage?, Never>] = [:]
 
     private let prefetchLock = NSLock()
     private var prefetchTasks: [PrefetchKey: Task<Void, Never>] = [:]
@@ -33,8 +33,11 @@ public final class ImagePipeline: @unchecked Sendable {
     private let memoryPressureSource: DispatchSourceMemoryPressure
 
     public init(thumbnailCacheLimitMB: Int = 80, previewCacheLimitMB: Int = 150) {
-        let maxConcurrentDecodes = max(4, min(8, ProcessInfo.processInfo.activeProcessorCount))
-        self.decodeSemaphore = DispatchSemaphore(value: maxConcurrentDecodes)
+        let queue = OperationQueue()
+        queue.name = "com.picpicker.image-decode"
+        queue.qualityOfService = .userInitiated
+        queue.maxConcurrentOperationCount = max(4, min(6, ProcessInfo.processInfo.activeProcessorCount))
+        self.decodeOperationQueue = queue
 
         thumbnailCache.name = "com.picpicker.cache.thumbnails"
         previewCache.name = "com.picpicker.cache.previews"
@@ -92,20 +95,34 @@ public final class ImagePipeline: @unchecked Sendable {
         }
         if Task.isCancelled { return nil }
 
-        let decoded: (cgImage: CGImage, byteCost: Int)? = await performDecode { [self] isCancelled in
-            guard !isCancelled() else { return nil }
-            let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize, preferEmbedded: true)
-            guard !isCancelled() else { return nil }
-            return result
+        if let existing = inFlightThumbnails[key] {
+            return await existing.value
         }
 
-        guard let decoded, !Task.isCancelled else { return nil }
-        let image = NSImage(
-            cgImage: decoded.cgImage,
-            size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
-        )
-        thumbnailCache.setObject(image, forKey: key, cost: decoded.byteCost)
-        return image
+        let task = Task<NSImage?, Never> { @MainActor [weak self] in
+            guard let self else { return nil }
+            let decoded: (cgImage: CGImage, byteCost: Int)? = await self.performDecode { [self] isCancelled in
+                guard !isCancelled() else { return nil }
+                let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize, isThumbnail: true)
+                guard !isCancelled() else { return nil }
+                return result
+            }
+            self.inFlightThumbnails.removeValue(forKey: key)
+            guard let decoded, !Task.isCancelled else { return nil }
+            let image = NSImage(
+                cgImage: decoded.cgImage,
+                size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
+            )
+            self.thumbnailCache.setObject(image, forKey: key, cost: decoded.byteCost)
+            return image
+        }
+        inFlightThumbnails[key] = task
+
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     @MainActor
@@ -117,20 +134,34 @@ public final class ImagePipeline: @unchecked Sendable {
         }
         if Task.isCancelled { return nil }
 
-        let decoded: (cgImage: CGImage, byteCost: Int)? = await performDecode { [self] isCancelled in
-            guard !isCancelled() else { return nil }
-            let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize, preferEmbedded: false)
-            guard !isCancelled() else { return nil }
-            return result
+        if let existing = inFlightPreviews[key] {
+            return await existing.value
         }
 
-        guard let decoded, !Task.isCancelled else { return nil }
-        let image = NSImage(
-            cgImage: decoded.cgImage,
-            size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
-        )
-        previewCache.setObject(image, forKey: key, cost: decoded.byteCost)
-        return image
+        let task = Task<NSImage?, Never> { @MainActor [weak self] in
+            guard let self else { return nil }
+            let decoded: (cgImage: CGImage, byteCost: Int)? = await self.performDecode { [self] isCancelled in
+                guard !isCancelled() else { return nil }
+                let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize, isThumbnail: false)
+                guard !isCancelled() else { return nil }
+                return result
+            }
+            self.inFlightPreviews.removeValue(forKey: key)
+            guard let decoded, !Task.isCancelled else { return nil }
+            let image = NSImage(
+                cgImage: decoded.cgImage,
+                size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
+            )
+            self.previewCache.setObject(image, forKey: key, cost: decoded.byteCost)
+            return image
+        }
+        inFlightPreviews[key] = task
+
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     @MainActor
@@ -240,38 +271,18 @@ public final class ImagePipeline: @unchecked Sendable {
 
     // MARK: - Core Decoding
 
-    /// Decodes a downsampled, orientation-corrected CGImage without caching the full source bitmap.
-    ///
-    /// When `preferEmbedded` is true (Grid thumbnails), ImageIO first tries the camera's embedded
-    /// EXIF/RAW thumbnail (5x–15x faster, <1ms). If absent or too small (<200px), it falls back to
-    /// subsampled full-image downsampling.
+    /// Decodes a downsampled, orientation-corrected CGImage in a single ImageIO pass
+    /// without caching the full source bitmap.
     private func decodeDownsampled(
         url: URL,
         maxPixelSize: Int,
-        preferEmbedded: Bool = false
+        isThumbnail: Bool = false
     ) -> (cgImage: CGImage, byteCost: Int)? {
         let sourceOptions: [CFString: Any] = [
             kCGImageSourceShouldCache: false
         ]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
             return nil
-        }
-
-        // Fast path: reuse camera-embedded EXIF/RAW thumbnail when large enough to look crisp.
-        if preferEmbedded {
-            let embeddedOptions: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageIfAbsent: false,
-                kCGImageSourceCreateThumbnailFromImageAlways: false,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-                kCGImageSourceShouldCacheImmediately: true,
-                kCGImageSourceShouldCache: false
-            ]
-            if let embedded = CGImageSourceCreateThumbnailAtIndex(source, 0, embeddedOptions as CFDictionary),
-               max(embedded.width, embedded.height) >= min(200, maxPixelSize) {
-                let byteCost = embedded.bytesPerRow * embedded.height
-                return (embedded, byteCost)
-            }
         }
 
         var thumbnailOptions: [CFString: Any] = [
@@ -281,8 +292,7 @@ public final class ImagePipeline: @unchecked Sendable {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceShouldCache: false
         ]
-        if preferEmbedded {
-            // Subsample JPEG/HEIC/TIFF DCT blocks when generating small thumbnails for 3x-4x faster decode.
+        if isThumbnail && maxPixelSize <= 640 {
             thumbnailOptions[kCGImageSourceSubsampleFactor] = 4
         }
 
@@ -330,6 +340,7 @@ public final class ImagePipeline: @unchecked Sendable {
     private final class CancellationFlag: @unchecked Sendable {
         private let lock = NSLock()
         private var cancelled = false
+        private var resumed = false
 
         var isCancelled: Bool {
             lock.lock()
@@ -342,34 +353,42 @@ public final class ImagePipeline: @unchecked Sendable {
             cancelled = true
             lock.unlock()
         }
+
+        func tryMarkResumed() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if resumed { return false }
+            resumed = true
+            return true
+        }
     }
 
-    /// Bridges synchronous ImageIO decoding onto `decodeQueue` while bounding concurrency via `decodeSemaphore`.
+    /// Bridges synchronous ImageIO decoding onto a bounded `OperationQueue` so cancelled tasks
+    /// never spawn blocked GCD threads and off-screen work is dropped before execution.
     private func performDecode<T: Sendable>(_ work: @escaping @Sendable (_ isCancelled: () -> Bool) -> T?) async -> T? {
         if Task.isCancelled { return nil }
 
         let flag = CancellationFlag()
+        let operation = BlockOperation()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                decodeQueue.async { [weak self] in
-                    guard let self, !flag.isCancelled else {
-                        continuation.resume(returning: nil)
-                        return
+                operation.addExecutionBlock {
+                    let result = flag.isCancelled ? nil : work { flag.isCancelled }
+                    if flag.tryMarkResumed() {
+                        continuation.resume(returning: result)
                     }
-                    self.decodeSemaphore.wait()
-                    defer { self.decodeSemaphore.signal() }
-
-                    guard !flag.isCancelled else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-
-                    let result = work { flag.isCancelled }
-                    continuation.resume(returning: result)
                 }
+                // Guarantee continuation resumes even if operation is cancelled before starting.
+                operation.completionBlock = {
+                    if flag.tryMarkResumed() {
+                        continuation.resume(returning: nil)
+                    }
+                }
+                decodeOperationQueue.addOperation(operation)
             }
         } onCancel: {
             flag.cancel()
+            operation.cancel()
         }
     }
 
