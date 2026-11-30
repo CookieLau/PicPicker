@@ -244,7 +244,9 @@ public struct SidebarView: View {
 
             Picker("", selection: $store.filter.ratingMode) {
                 Text(l10n.t("sidebar.rating_any")).tag(RatingFilterMode.any)
-                Text(l10n.t("sidebar.rating_at_least", store.filter.ratingValue)).tag(RatingFilterMode.atLeast)
+                if store.filter.ratingValue < 5 {
+                    Text(l10n.t("sidebar.rating_at_least", store.filter.ratingValue)).tag(RatingFilterMode.atLeast)
+                }
                 Text(l10n.t("sidebar.rating_exact", store.filter.ratingValue)).tag(RatingFilterMode.exact)
                 Text(l10n.t("sidebar.rating_unrated")).tag(RatingFilterMode.unrated)
             }
@@ -257,7 +259,9 @@ public struct SidebarView: View {
                 ForEach(1...5, id: \.self) { star in
                     let isLit = isStarLit(star)
                     Button {
-                        if store.filter.ratingMode == .any || store.filter.ratingMode == .unrated {
+                        if star == 5 {
+                            store.filter.ratingMode = .exact
+                        } else if store.filter.ratingMode == .any || store.filter.ratingMode == .unrated {
                             store.filter.ratingMode = .atLeast
                         }
                         store.filter.ratingValue = star
