@@ -117,8 +117,8 @@
 "hud.tag_removed" = "已移除标签：%@";
 "hud.promoted" = "已晋级至 %d★";
 "hud.demoted" = "已降级至 %d★";
-"hud.undo" = "已撤销：%@";
-"hud.redo" = "已重做：%@";
+"hud.undo" = "已撤销";
+"hud.redo" = "已重做";
 "hud.clipping_on" = "已开启过曝/欠曝提示";
 "hud.clipping_off" = "已关闭过曝/欠曝提示";
 "hud.xmp_exported" = "已导出 %d 个 XMP 附属文件";

@@ -329,8 +329,7 @@ public final class LibraryStore {
         if newRating == 0 {
             showHUD(icon: "star.slash", text: l10n.t("hud.rating_cleared"))
         } else {
-            let starsVisual = String(repeating: "★", count: newRating) + String(repeating: "☆", count: 5 - newRating)
-            showHUD(icon: "star.fill", text: l10n.t("hud.rating_set", starsVisual), accentHex: "#FF9F0A")
+            showHUD(icon: "star.fill", text: l10n.t("hud.rating_set", newRating), accentHex: "#FF9F0A")
             if settings.autoAdvanceAfterRate {
                 advanceKeepingFilterAwareness(from: targetID)
             }
@@ -347,8 +346,7 @@ public final class LibraryStore {
         if allPhotos[idx].isRejected { allPhotos[idx].isRejected = false }
         recordUndo(photoID: targetID, previous: oldMeta, next: allPhotos[idx].toMetadata())
         scheduleCatalogSave()
-        let starsVisual = String(repeating: "★", count: next)
-        showHUD(icon: "arrow.up.circle.fill", text: l10n.t("hud.promoted", starsVisual), accentHex: "#FF9F0A")
+        showHUD(icon: "arrow.up.circle.fill", text: l10n.t("hud.promoted", next), accentHex: "#FF9F0A")
     }
 
     public func demoteRating(for photoID: String? = nil) {
@@ -360,8 +358,8 @@ public final class LibraryStore {
         allPhotos[idx].rating = next
         recordUndo(photoID: targetID, previous: oldMeta, next: allPhotos[idx].toMetadata())
         scheduleCatalogSave()
-        let label = next == 0 ? l10n.t("hud.rating_cleared") : String(repeating: "★", count: next)
-        showHUD(icon: "arrow.down.circle.fill", text: l10n.t("hud.demoted", label))
+        let text = next == 0 ? l10n.t("hud.rating_cleared") : l10n.t("hud.demoted", next)
+        showHUD(icon: "arrow.down.circle.fill", text: text)
     }
 
     // MARK: - Reject / Garbage Flag

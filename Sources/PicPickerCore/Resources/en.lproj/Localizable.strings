@@ -117,8 +117,8 @@
 "hud.tag_removed" = "Removed Tag: %@";
 "hud.promoted" = "Promoted to %d★";
 "hud.demoted" = "Demoted to %d★";
-"hud.undo" = "Undid: %@";
-"hud.redo" = "Redid: %@";
+"hud.undo" = "Undone";
+"hud.redo" = "Redone";
 "hud.clipping_on" = "Clipping Warning On";
 "hud.clipping_off" = "Clipping Warning Off";
 "hud.xmp_exported" = "Exported %d XMP sidecars";
