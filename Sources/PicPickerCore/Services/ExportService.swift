@@ -23,17 +23,20 @@ public struct ExportOptions: Sendable {
     public var fileMode: ExportFileMode
     public var operation: ExportOperation
     public var organizeByRating: Bool
+    public var embedMetadata: Bool
 
     public init(
         destinationURL: URL,
         fileMode: ExportFileMode = .both,
         operation: ExportOperation = .copy,
-        organizeByRating: Bool = false
+        organizeByRating: Bool = false,
+        embedMetadata: Bool = false
     ) {
         self.destinationURL = destinationURL
         self.fileMode = fileMode
         self.operation = operation
         self.organizeByRating = organizeByRating
+        self.embedMetadata = embedMetadata
     }
 }
 
@@ -97,10 +100,15 @@ public enum ExportService {
     }
 
     /// Exports the provided photos according to `options`, resolving filename collisions safely.
-    public static func export(photos: [PhotoItem], options: ExportOptions) async -> ExportResult {
+    public static func export(
+        photos: [PhotoItem],
+        options: ExportOptions,
+        tags: [PhotoTag] = []
+    ) async -> ExportResult {
         await Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
             let plan = resolveFiles(for: photos, fileMode: options.fileMode)
+            let tagLookup = Dictionary(uniqueKeysWithValues: tags.map { ($0.id, $0.name) })
 
             var exportedFileCount = 0
             var totalBytes: Int64 = 0
@@ -140,6 +148,18 @@ public enum ExportService {
                         try fm.copyItem(at: entry.url, to: targetURL)
                     case .move:
                         try fm.moveItem(at: entry.url, to: targetURL)
+                    }
+                    if options.embedMetadata,
+                       EmbeddedMetadataService.canEmbedMetadata(url: targetURL),
+                       !entry.photo.toMetadata().isEmpty {
+                        let resolvedTagNames = entry.photo.tagIDs.compactMap { tagLookup[$0] }
+                        try? EmbeddedMetadataService.writeEmbeddedMetadata(
+                            to: targetURL,
+                            rating: entry.photo.rating,
+                            isRejected: entry.photo.isRejected,
+                            tagNames: resolvedTagNames,
+                            preserveModificationDate: true
+                        )
                     }
                     exportedFileCount += 1
                     totalBytes += max(0, entry.fileSize)

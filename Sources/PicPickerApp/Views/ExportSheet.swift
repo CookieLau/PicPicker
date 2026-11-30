@@ -12,6 +12,7 @@ public struct ExportSheet: View {
     @State private var fileMode: ExportFileMode = .both
     @State private var operation: ExportOperation = .copy
     @State private var organizeByRating: Bool = false
+    @State private var embedMetadata: Bool = true
     @State private var includeXmp: Bool = false
     @State private var isExporting: Bool = false
     @State private var exportResult: ExportResult?
@@ -322,6 +323,18 @@ public struct ExportSheet: View {
             .font(.callout)
             .disabled(isExporting)
 
+            // Embed metadata into exported images
+            Toggle(
+                tr(
+                    "export.embed_metadata",
+                    en: "Embed stars & tags into exported images (JPEG/HEIC/PNG/TIFF)",
+                    zh: "将星级与标签无损嵌入导出的图片（JPEG/HEIC/PNG/TIFF）"
+                ),
+                isOn: $embedMetadata
+            )
+            .font(.callout)
+            .disabled(isExporting)
+
             // Also write .xmp sidecars
             Toggle(
                 tr(
@@ -408,7 +421,8 @@ public struct ExportSheet: View {
             destinationURL: dest,
             fileMode: fileMode,
             operation: operation,
-            organizeByRating: organizeByRating
+            organizeByRating: organizeByRating,
+            embedMetadata: embedMetadata
         )
 
         Task {

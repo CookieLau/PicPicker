@@ -107,6 +107,15 @@ public struct SettingsView: View {
         )
     }
 
+    private var readEmbeddedStarsBinding: Binding<Bool> {
+        Binding(
+            get: { store.settings.readEmbeddedStarsOnOpen },
+            set: { newValue in
+                store.updateSettings { $0.readEmbeddedStarsOnOpen = newValue }
+            }
+        )
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             headerView
@@ -203,6 +212,24 @@ public struct SettingsView: View {
                     Toggle(store.l10n.t("settings.scan_subfolders"), isOn: scanSubfoldersBinding)
                     Toggle(store.l10n.t("settings.auto_advance_rate"), isOn: autoAdvanceRateBinding)
                     Toggle(store.l10n.t("settings.auto_advance_reject"), isOn: autoAdvanceRejectBinding)
+
+                    Toggle(
+                        tr(
+                            "settings.read_embedded_stars",
+                            en: "Read in-camera / embedded stars when opening folder",
+                            zh: "打开文件夹时自动读取相机机内/内嵌星级"
+                        ),
+                        isOn: readEmbeddedStarsBinding
+                    )
+                    Text(
+                        tr(
+                            "settings.read_embedded_stars_tip",
+                            en: "Inherits existing XMP/EXIF star ratings from photos not yet recorded in .picpicker.json.",
+                            zh: "对尚未记录在 .picpicker.json 中的照片，自动继承其内嵌的 XMP/EXIF 星级。"
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)

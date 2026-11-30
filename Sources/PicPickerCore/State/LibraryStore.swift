@@ -165,12 +165,39 @@ public final class LibraryStore {
                 pairRAWWithJPEG: settings.pairRAWWithJPEG
             )
             let catalog = MetadataStore.loadCatalog(for: url)
+            var uncatalogedIndices: [Int] = []
             for idx in scanned.indices {
                 if let meta = catalog.photos[scanned[idx].id]
                     ?? scanned[idx].pairedRAWRelativePath.flatMap({ catalog.photos[$0] }) {
                     scanned[idx].rating = meta.rating
                     scanned[idx].isRejected = meta.isRejected
                     scanned[idx].tagIDs = meta.tagIDs
+                } else {
+                    uncatalogedIndices.append(idx)
+                }
+            }
+
+            if settings.readEmbeddedStarsOnOpen && !uncatalogedIndices.isEmpty {
+                let candidates: [(index: Int, url: URL)] = uncatalogedIndices.map { ($0, scanned[$0].url) }
+                let embeddedUpdates = await Task.detached(priority: .userInitiated) {
+                    var updates: [(index: Int, rating: Int, isRejected: Bool)] = []
+                    for candidate in candidates {
+                        if Task.isCancelled { break }
+                        if let embedded = EmbeddedMetadataService.readEmbeddedMetadata(from: candidate.url),
+                           embedded.rating > 0 || embedded.isRejected {
+                            updates.append((
+                                index: candidate.index,
+                                rating: embedded.rating,
+                                isRejected: embedded.isRejected
+                            ))
+                        }
+                    }
+                    return updates
+                }.value
+
+                for update in embeddedUpdates {
+                    scanned[update.index].rating = update.rating
+                    scanned[update.index].isRejected = update.isRejected
                 }
             }
 
@@ -377,10 +404,20 @@ public final class LibraryStore {
 
     // MARK: - Export & Clipping Warning
     public func exportFilteredPhotos(options: ExportOptions) async -> ExportResult {
-        let result = await ExportService.export(photos: filteredPhotos, options: options)
+        let result = await ExportService.export(photos: filteredPhotos, options: options, tags: tags)
         if options.operation == .move && result.exportedFileCount > 0 {
             await reloadCurrentFolder()
         }
+        return result
+    }
+
+    public func writeMetadataToOriginalFiles() async -> MetadataWriteResult {
+        let result = await EmbeddedMetadataService.writeMetadataToFiles(for: filteredPhotos, tags: tags)
+        showHUD(
+            icon: "square.and.arrow.down.on.square.fill",
+            text: l10n.t("hud.metadata_written", result.embeddedCount, result.sidecarCount),
+            accentHex: "#34C759"
+        )
         return result
     }
 

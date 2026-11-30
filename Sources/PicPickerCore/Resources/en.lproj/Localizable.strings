@@ -122,6 +122,7 @@
 "hud.clipping_on" = "Clipping Warning On";
 "hud.clipping_off" = "Clipping Warning Off";
 "hud.xmp_exported" = "Exported %d XMP sidecars";
+"hud.metadata_written" = "Saved metadata: %d embedded, %d XMP";
 
 /* Delete rejected sheet */
 "trash.title" = "Move Rejected Photos to Trash";
@@ -173,6 +174,8 @@
 "settings.scan_subfolders" = "Include Subfolders When Scanning";
 "settings.auto_advance_rate" = "Auto-Advance After Rating";
 "settings.auto_advance_reject" = "Auto-Advance After Rejecting";
+"settings.read_embedded_stars" = "Read in-camera / embedded stars when opening folder";
+"settings.read_embedded_stars_tip" = "Inherits existing XMP/EXIF star ratings from photos not yet recorded in .picpicker.json.";
 "settings.memory_tip" = "PicPicker decodes images on demand with strict memory budgets to stay fast on large RAW libraries.";
 
 /* Manual / Help sheet */
@@ -205,6 +208,7 @@
 "menu.manual" = "PicPicker Manual";
 "menu.manage_tags" = "Manage Tags…";
 "menu.export" = "Export Filtered Picks...";
+"menu.write_metadata" = "Write Stars & Tags to Files";
 "menu.export_xmp" = "Export XMP Sidecars (Lightroom)...";
 
 /* Export filtered photos sheet */
@@ -223,6 +227,7 @@
 "export.op.copy" = "Copy Files";
 "export.op.move" = "Move Files";
 "export.organize_by_rating" = "Organize into Star Rating subfolders";
+"export.embed_metadata" = "Embed stars & tags into exported images (JPEG/HEIC/PNG/TIFF)";
 "export.include_xmp" = "Also write .xmp sidecars (Lightroom / Capture One)";
 "export.confirm_button" = "Export Now";
 "export.cancel_button" = "Cancel";

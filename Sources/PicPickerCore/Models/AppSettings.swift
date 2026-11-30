@@ -31,6 +31,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var showMemoryInStatusBar: Bool
     public var thumbnailSize: Double
     public var recentFolders: [String]
+    public var readEmbeddedStarsOnOpen: Bool
 
     public init(
         language: AppLanguage = .system,
@@ -43,7 +44,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         thumbnailSize: Double = 180,
         recentFolders: [String] = [],
         appearance: AppAppearance = .system,
-        pairRAWWithJPEG: Bool = true
+        pairRAWWithJPEG: Bool = true,
+        readEmbeddedStarsOnOpen: Bool = true
     ) {
         self.language = language
         self.appearance = appearance
@@ -56,6 +58,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.showMemoryInStatusBar = showMemoryInStatusBar
         self.thumbnailSize = thumbnailSize
         self.recentFolders = recentFolders
+        self.readEmbeddedStarsOnOpen = readEmbeddedStarsOnOpen
     }
 
     public init(from decoder: Decoder) throws {
@@ -71,5 +74,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.showMemoryInStatusBar = try container.decodeIfPresent(Bool.self, forKey: .showMemoryInStatusBar) ?? true
         self.thumbnailSize = try container.decodeIfPresent(Double.self, forKey: .thumbnailSize) ?? 180
         self.recentFolders = try container.decodeIfPresent([String].self, forKey: .recentFolders) ?? []
+        self.readEmbeddedStarsOnOpen = try container.decodeIfPresent(Bool.self, forKey: .readEmbeddedStarsOnOpen) ?? true
     }
 }

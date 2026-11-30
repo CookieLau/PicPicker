@@ -122,6 +122,7 @@
 "hud.clipping_on" = "已开启过曝/欠曝提示";
 "hud.clipping_off" = "已关闭过曝/欠曝提示";
 "hud.xmp_exported" = "已导出 %d 个 XMP 附属文件";
+"hud.metadata_written" = "已写入元数据：%d 张内嵌，%d 个 XMP";
 
 /* Delete rejected sheet */
 "trash.title" = "将废片移至废纸篓";
@@ -173,6 +174,8 @@
 "settings.scan_subfolders" = "扫描时包含子文件夹";
 "settings.auto_advance_rate" = "评级后自动切换下一张";
 "settings.auto_advance_reject" = "标记废片后自动切换下一张";
+"settings.read_embedded_stars" = "打开文件夹时自动读取相机机内/内嵌星级";
+"settings.read_embedded_stars_tip" = "对尚未记录在 .picpicker.json 中的照片，自动继承其内嵌的 XMP/EXIF 星级。";
 "settings.memory_tip" = "PicPicker 按需解码图片并严格限制缓存预算，即使面对海量 RAW 照片也能保持低内存流畅运行。";
 
 /* Manual / Help sheet */
@@ -205,6 +208,7 @@
 "menu.manual" = "PicPicker 使用说明";
 "menu.manage_tags" = "管理标签…";
 "menu.export" = "导出当前筛选结果…";
+"menu.write_metadata" = "将星级与标签写入原文件";
 "menu.export_xmp" = "导出 XMP 文件（Lightroom 互通）…";
 
 /* Export filtered photos sheet */
@@ -223,6 +227,7 @@
 "export.op.copy" = "复制文件";
 "export.op.move" = "移动文件";
 "export.organize_by_rating" = "按星级自动分文件夹";
+"export.embed_metadata" = "将星级与标签无损嵌入导出的图片（JPEG/HEIC/PNG/TIFF）";
 "export.include_xmp" = "同时生成 .xmp 附属文件（兼容 Lightroom / Capture One）";
 "export.confirm_button" = "开始导出";
 "export.cancel_button" = "取消";

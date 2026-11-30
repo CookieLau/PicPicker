@@ -137,6 +137,17 @@ public func XCTAssertGreaterThan<T: Comparable>(_ a: @autoclosure () throws -> T
     }
 }
 
+public func XCTAssertGreaterThanOrEqual<T: Comparable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ msg: String = "", file: StaticString = #file, line: UInt = #line) {
+    do {
+        let lhs = try a(), rhs = try b()
+        if !(lhs >= rhs) {
+            TestRunnerState.failures.append("\(file):\(line): XCTAssertGreaterThanOrEqual failed: (\(lhs)) < (\(rhs)) \(msg)")
+        }
+    } catch {
+        TestRunnerState.failures.append("\(file):\(line): threw error: \(error)")
+    }
+}
+
 public func XCTAssertLessThan<T: Comparable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ msg: String = "", file: StaticString = #file, line: UInt = #line) {
     do {
         let lhs = try a(), rhs = try b()

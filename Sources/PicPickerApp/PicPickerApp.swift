@@ -124,6 +124,14 @@ struct PicPickerApp: App {
                 .keyboardShortcut("e", modifiers: [.command])
                 .disabled(store.filteredPhotos.isEmpty)
 
+                Button(store.l10n.t("menu.write_metadata")) {
+                    Task {
+                        _ = await store.writeMetadataToOriginalFiles()
+                    }
+                }
+                .keyboardShortcut("s", modifiers: [.command])
+                .disabled(store.filteredPhotos.isEmpty)
+
                 Button(store.l10n.t("menu.export_xmp")) {
                     Task {
                         _ = await store.exportXmpSidecarsForFiltered()
