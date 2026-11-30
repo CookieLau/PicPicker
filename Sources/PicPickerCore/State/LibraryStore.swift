@@ -76,6 +76,7 @@ public final class LibraryStore {
     private var hudDismissTask: Task<Void, Never>?
     private var exifTask: Task<Void, Never>?
     private var histogramTask: Task<Void, Never>?
+    private var embeddedScanTask: Task<Void, Never>?
 
     public init(
         imagePipeline: ImagePipeline = .shared,
@@ -147,16 +148,25 @@ public final class LibraryStore {
 
     // MARK: - Folder Loading
     public func openFolder(_ url: URL) async {
-        isScanning = true
-        errorMessage = nil
+        let previousFolderURL = currentFolderURL
+        embeddedScanTask?.cancel()
+        exifTask?.cancel()
+        histogramTask?.cancel()
         imagePipeline.cancelAllPrefetches()
         imagePipeline.clearAllCaches()
         undoStack.removeAll()
         redoStack.removeAll()
-        exifTask?.cancel()
-        histogramTask?.cancel()
+
+        // Immediately enter workspace with scanning overlay so Welcome screen never appears frozen.
+        currentFolderURL = url
+        allPhotos = []
+        filter.reset()
+        selectedPhotoID = nil
+        compareSecondaryPhotoID = nil
         currentExif = nil
         currentHistogram = nil
+        errorMessage = nil
+        isScanning = true
 
         do {
             var scanned = try await FolderScanner.scan(
@@ -165,7 +175,7 @@ public final class LibraryStore {
                 pairRAWWithJPEG: settings.pairRAWWithJPEG
             )
             let catalog = MetadataStore.loadCatalog(for: url)
-            var uncatalogedIndices: [Int] = []
+            var uncatalogedCandidates: [(id: String, url: URL)] = []
             for idx in scanned.indices {
                 if let meta = catalog.photos[scanned[idx].id]
                     ?? scanned[idx].pairedRAWRelativePath.flatMap({ catalog.photos[$0] }) {
@@ -173,47 +183,61 @@ public final class LibraryStore {
                     scanned[idx].isRejected = meta.isRejected
                     scanned[idx].tagIDs = meta.tagIDs
                 } else {
-                    uncatalogedIndices.append(idx)
+                    uncatalogedCandidates.append((id: scanned[idx].id, url: scanned[idx].url))
                 }
             }
 
-            if settings.readEmbeddedStarsOnOpen && !uncatalogedIndices.isEmpty {
-                let candidates: [(index: Int, url: URL)] = uncatalogedIndices.map { ($0, scanned[$0].url) }
-                let embeddedUpdates = await Task.detached(priority: .userInitiated) {
-                    var updates: [(index: Int, rating: Int, isRejected: Bool)] = []
-                    for candidate in candidates {
-                        if Task.isCancelled { break }
-                        if let embedded = EmbeddedMetadataService.readEmbeddedMetadata(from: candidate.url),
-                           embedded.rating > 0 || embedded.isRejected {
-                            updates.append((
-                                index: candidate.index,
-                                rating: embedded.rating,
-                                isRejected: embedded.isRejected
-                            ))
-                        }
-                    }
-                    return updates
-                }.value
-
-                for update in embeddedUpdates {
-                    scanned[update.index].rating = update.rating
-                    scanned[update.index].isRejected = update.isRejected
-                }
-            }
-
-            currentFolderURL = url
             allPhotos = scanned
-            filter.reset()
             selectedPhotoID = filteredPhotos.first?.id
             compareSecondaryPhotoID = filteredPhotos.dropFirst().first?.id
             recordRecentFolder(url)
+            isScanning = false
             refreshExifForSelection()
             prefetchAroundSelection()
+
+            // Hydrate in-camera / embedded stars asynchronously in background so Grid renders immediately.
+            if settings.readEmbeddedStarsOnOpen && !uncatalogedCandidates.isEmpty {
+                let targetFolder = url
+                embeddedScanTask = Task { [weak self] in
+                    let embeddedUpdates = await Task.detached(priority: .utility) {
+                        var updates: [(id: String, rating: Int, isRejected: Bool)] = []
+                        for candidate in uncatalogedCandidates {
+                            if Task.isCancelled { break }
+                            if let embedded = EmbeddedMetadataService.readEmbeddedMetadata(from: candidate.url),
+                               embedded.rating > 0 || embedded.isRejected {
+                                updates.append((
+                                    id: candidate.id,
+                                    rating: embedded.rating,
+                                    isRejected: embedded.isRejected
+                                ))
+                            }
+                        }
+                        return updates
+                    }.value
+
+                    guard !Task.isCancelled, let self, self.currentFolderURL == targetFolder, !embeddedUpdates.isEmpty else {
+                        return
+                    }
+                    let updateMap = Dictionary(uniqueKeysWithValues: embeddedUpdates.map { ($0.id, ($0.rating, $0.isRejected)) })
+                    for idx in self.allPhotos.indices {
+                        let photo = self.allPhotos[idx]
+                        // Only apply if user has not already rated/rejected this photo during the scan.
+                        if photo.rating == 0 && !photo.isRejected,
+                           let (rating, isRejected) = updateMap[photo.id] {
+                            self.allPhotos[idx].rating = rating
+                            self.allPhotos[idx].isRejected = isRejected
+                        }
+                    }
+                }
+            }
         } catch {
+            if allPhotos.isEmpty {
+                currentFolderURL = previousFolderURL
+            }
             errorMessage = error.localizedDescription
+            isScanning = false
         }
 
-        isScanning = false
         refreshMemoryFootprint()
     }
 
