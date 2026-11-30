@@ -75,6 +75,7 @@ final class ImagePipelineAndExifTests: XCTestCase {
 
     // MARK: - ImagePipeline Tests
 
+    @MainActor
     func testThumbnailDownsamplesBelowMaxPixelSize() async throws {
         let pipeline = ImagePipeline(thumbnailCacheLimitMB: 8, previewCacheLimitMB: 16)
 
@@ -91,6 +92,7 @@ final class ImagePipelineAndExifTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testPreviewDownsamplesBelowMaxPixelSize() async throws {
         let pipeline = ImagePipeline(thumbnailCacheLimitMB: 8, previewCacheLimitMB: 16)
 
@@ -105,6 +107,7 @@ final class ImagePipelineAndExifTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testClearAllCachesResetsSafely() async {
         let pipeline = ImagePipeline(thumbnailCacheLimitMB: 8, previewCacheLimitMB: 16)
 

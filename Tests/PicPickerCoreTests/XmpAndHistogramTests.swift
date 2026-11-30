@@ -222,6 +222,7 @@ final class XmpAndHistogramTests: XCTestCase {
         XCTAssertFalse(histogram.hasHighlightClipping)
     }
 
+    @MainActor
     func testHistogramAnalyzerMidGrayHasNoClippingAndAsyncURLWorks() async throws {
         let grayImage = try makeSolidCGImage(width: 100, height: 100, red: 128, green: 128, blue: 128)
         let grayURL = tempDir.appendingPathComponent("mid_gray.png")

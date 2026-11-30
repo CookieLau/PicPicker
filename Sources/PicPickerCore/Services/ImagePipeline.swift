@@ -75,6 +75,7 @@ public final class ImagePipeline: @unchecked Sendable {
 
     // MARK: - Image Loading
 
+    @MainActor
     public func thumbnail(for url: URL, maxPixelSize: Int = 360) async -> NSImage? {
         guard maxPixelSize > 0 else { return nil }
         let key = cacheKey(for: url, maxPixelSize: maxPixelSize)
@@ -83,7 +84,7 @@ public final class ImagePipeline: @unchecked Sendable {
         }
         if Task.isCancelled { return nil }
 
-        let decoded: (image: NSImage, byteCost: Int)? = await performDecode { [self] isCancelled in
+        let decoded: (cgImage: CGImage, byteCost: Int)? = await performDecode { [self] isCancelled in
             guard !isCancelled() else { return nil }
             let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize)
             guard !isCancelled() else { return nil }
@@ -91,10 +92,15 @@ public final class ImagePipeline: @unchecked Sendable {
         }
 
         guard let decoded, !Task.isCancelled else { return nil }
-        thumbnailCache.setObject(decoded.image, forKey: key, cost: decoded.byteCost)
-        return decoded.image
+        let image = NSImage(
+            cgImage: decoded.cgImage,
+            size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
+        )
+        thumbnailCache.setObject(image, forKey: key, cost: decoded.byteCost)
+        return image
     }
 
+    @MainActor
     public func preview(for url: URL, maxPixelSize: Int = 2400) async -> NSImage? {
         guard maxPixelSize > 0 else { return nil }
         let key = cacheKey(for: url, maxPixelSize: maxPixelSize)
@@ -103,7 +109,7 @@ public final class ImagePipeline: @unchecked Sendable {
         }
         if Task.isCancelled { return nil }
 
-        let decoded: (image: NSImage, byteCost: Int)? = await performDecode { [self] isCancelled in
+        let decoded: (cgImage: CGImage, byteCost: Int)? = await performDecode { [self] isCancelled in
             guard !isCancelled() else { return nil }
             let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize)
             guard !isCancelled() else { return nil }
@@ -111,10 +117,15 @@ public final class ImagePipeline: @unchecked Sendable {
         }
 
         guard let decoded, !Task.isCancelled else { return nil }
-        previewCache.setObject(decoded.image, forKey: key, cost: decoded.byteCost)
-        return decoded.image
+        let image = NSImage(
+            cgImage: decoded.cgImage,
+            size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
+        )
+        previewCache.setObject(image, forKey: key, cost: decoded.byteCost)
+        return image
     }
 
+    @MainActor
     public func fullResolution(for url: URL) async -> NSImage? {
         if let cached = cachedFullResolution(for: url) {
             return cached
@@ -122,16 +133,20 @@ public final class ImagePipeline: @unchecked Sendable {
 
         if Task.isCancelled { return nil }
 
-        let decoded: NSImage? = await performDecode { [self] isCancelled in
+        let decodedCG: CGImage? = await performDecode { [self] isCancelled in
             guard !isCancelled() else { return nil }
-            let image = self.decodeFullResolution(url: url)
+            let cgImage = self.decodeFullResolution(url: url)
             guard !isCancelled() else { return nil }
-            return image
+            return cgImage
         }
 
-        guard let decoded, !Task.isCancelled else { return nil }
-        storeFullResolution(decoded, for: url)
-        return decoded
+        guard let decodedCG, !Task.isCancelled else { return nil }
+        let image = NSImage(
+            cgImage: decodedCG,
+            size: NSSize(width: decodedCG.width, height: decodedCG.height)
+        )
+        storeFullResolution(image, for: url)
+        return image
     }
 
     private func cachedFullResolution(for url: URL) -> NSImage? {
@@ -217,8 +232,8 @@ public final class ImagePipeline: @unchecked Sendable {
 
     // MARK: - Core Decoding
 
-    /// Decodes a downsampled, orientation-corrected image without caching the full source bitmap.
-    private func decodeDownsampled(url: URL, maxPixelSize: Int) -> (image: NSImage, byteCost: Int)? {
+    /// Decodes a downsampled, orientation-corrected CGImage without caching the full source bitmap.
+    private func decodeDownsampled(url: URL, maxPixelSize: Int) -> (cgImage: CGImage, byteCost: Int)? {
         let sourceOptions: [CFString: Any] = [
             kCGImageSourceShouldCache: false
         ]
@@ -238,15 +253,11 @@ public final class ImagePipeline: @unchecked Sendable {
         }
 
         let byteCost = cgImage.bytesPerRow * cgImage.height
-        let image = NSImage(
-            cgImage: cgImage,
-            size: NSSize(width: cgImage.width, height: cgImage.height)
-        )
-        return (image, byteCost)
+        return (cgImage, byteCost)
     }
 
-    /// Decodes the full-resolution image with EXIF orientation applied when dimensions are available.
-    private func decodeFullResolution(url: URL) -> NSImage? {
+    /// Decodes the full-resolution CGImage with EXIF orientation applied when dimensions are available.
+    private func decodeFullResolution(url: URL) -> CGImage? {
         let sourceOptions: [CFString: Any] = [
             kCGImageSourceShouldCache: false
         ]
@@ -267,10 +278,7 @@ public final class ImagePipeline: @unchecked Sendable {
                 kCGImageSourceShouldCache: false
             ]
             if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
-                return NSImage(
-                    cgImage: cgImage,
-                    size: NSSize(width: cgImage.width, height: cgImage.height)
-                )
+                return cgImage
             }
         }
 
@@ -278,13 +286,7 @@ public final class ImagePipeline: @unchecked Sendable {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceShouldCache: false
         ]
-        guard let cgImage = CGImageSourceCreateImageAtIndex(source, 0, decodeOptions as CFDictionary) else {
-            return nil
-        }
-        return NSImage(
-            cgImage: cgImage,
-            size: NSSize(width: cgImage.width, height: cgImage.height)
-        )
+        return CGImageSourceCreateImageAtIndex(source, 0, decodeOptions as CFDictionary)
     }
 
     private final class CancellationFlag: @unchecked Sendable {
@@ -305,7 +307,7 @@ public final class ImagePipeline: @unchecked Sendable {
     }
 
     /// Bridges synchronous ImageIO decoding onto `decodeQueue` while bounding concurrency via `decodeSemaphore`.
-    private func performDecode<T>(_ work: @escaping @Sendable (_ isCancelled: () -> Bool) -> T?) async -> T? {
+    private func performDecode<T: Sendable>(_ work: @escaping @Sendable (_ isCancelled: () -> Bool) -> T?) async -> T? {
         if Task.isCancelled { return nil }
 
         let flag = CancellationFlag()

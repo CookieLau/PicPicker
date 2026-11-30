@@ -142,6 +142,7 @@ public enum HistogramAnalyzer {
 
     /// Generates a transparent clipping warning overlay image:
     /// vivid red `(255, 59, 48, 210)` for blown highlights and vivid blue `(10, 132, 255, 210)` for crushed shadows.
+    @MainActor
     public static func clippingOverlay(for url: URL, maxPixelSize: Int = 1200) async -> NSImage? {
         let clampedMax = max(64, maxPixelSize)
         let overlayCG: CGImage? = await Task.detached(priority: .userInitiated) {
