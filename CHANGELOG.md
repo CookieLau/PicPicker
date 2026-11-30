@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-11-30
+
+### Added
+
+- **Lossless Embedded Stars & Tags (XMP / EXIF)**:
+  - Automatically read existing in-camera / embedded star ratings in the background when opening a folder (toggleable in Settings, never overrides `.picpicker.json`).
+  - Export Filtered Picks now supports losslessly embedding stars & tags directly into exported JPEG/HEIC/PNG/TIFF headers (`CGImageDestinationCopyImageSource`, zero pixel re-encoding) without touching originals.
+  - Added **Library → Write Stars & Tags to Files (`⌘S`)** to embed metadata losslessly into JPEG/HEIC/PNG/TIFF and write `.xmp` sidecars for RAW files.
+- **Welcome Quick Start & Action Feedback**: Added `⌘S` and `⌘E` tips to the Welcome screen and clear auto-dismissing HUD confirmation toasts for background/non-visible actions (`⌘S`, `⌘⇧X`, Clear Image Cache).
+
+### Improved & Fixed
+
+- **Instant Folder Opening**: Immediately enters the workspace with a scanning overlay on folder selection and hydrates embedded camera stars asynchronously in the background.
+- **Grid Thumbnail Performance**: Replaced the `DispatchSemaphore` queue with a bounded `OperationQueue`, added in-flight request deduplication, synchronous zero-latency cache hits, and `4×` subsampling for crisp thumbnails.
+- **HUD & Sidebar Polish**: Fixed rating HUD `%d` format specifier mismatch, prevented English Reject Status segmented picker truncation (`All / Hide / Only`), and replaced `5★ & Up` with `Exactly 5★`.
+
 ## [0.3.2] - 2026-11-30
 
 ### Changed
