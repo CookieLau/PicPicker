@@ -221,6 +221,22 @@ public final class LibraryStore {
         isLoupeZoomed = false
     }
 
+    /// Reconciles view mode and selection when the user changes active sidebar filters.
+    /// Ensures switching to a different subset (e.g. Rejected, Rated, Tag) exits Loupe/Compare
+    /// back to Grid view and never leaves a non-matching photo selected.
+    public func handleFilterChanged(switchToGrid: Bool = true) {
+        if switchToGrid && viewMode != .grid {
+            viewMode = .grid
+            resetLoupeZoom()
+        }
+
+        let currentList = filteredPhotos
+        if let selID = selectedPhotoID, currentList.contains(where: { $0.id == selID }) {
+            return
+        }
+        selectPhoto(id: currentList.first?.id)
+    }
+
     public func selectNext() {
         let list = filteredPhotos
         guard !list.isEmpty else { return }

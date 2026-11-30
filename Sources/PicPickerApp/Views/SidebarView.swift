@@ -55,6 +55,18 @@ public struct SidebarView: View {
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
+        .onChange(of: filterCriteriaKey) { _, _ in
+            store.handleFilterChanged(switchToGrid: true)
+        }
+    }
+
+    /// Captures all filter criteria (excluding sort order) so changing any filter
+    /// jumps back to Grid View and reconciles selection cleanly.
+    private var filterCriteriaKey: String {
+        let f = store.filter
+        let selectedTags = f.selectedTagIDs.map(\.uuidString).sorted().joined(separator: ",")
+        let excludedTags = f.excludedTagIDs.map(\.uuidString).sorted().joined(separator: ",")
+        return "\(f.ratingMode.rawValue)|\(f.ratingValue)|\(f.rejectMode.rawValue)|\(f.tagMatchMode.rawValue)|\(selectedTags)|\(excludedTags)|\(f.searchText)"
     }
 
     // MARK: - Current Folder Header
@@ -186,7 +198,10 @@ public struct SidebarView: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        Button {
+            action()
+            store.handleFilterChanged(switchToGrid: true)
+        } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 12))

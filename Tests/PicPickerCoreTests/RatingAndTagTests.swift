@@ -211,4 +211,22 @@ final class RatingAndTagTests: XCTestCase {
         XCTAssertEqual(store.selectedPhoto?.isRejected, true)
         XCTAssertFalse(store.canRedo)
     }
+
+    func testFilterChangeFromLoupeReturnsToGridAndReconcilesSelection() {
+        let store = makeStore(photoCount: 3)
+        store.selectPhoto(id: store.allPhotos[0].id)
+        store.toggleRating(5)
+        store.toggleReject(for: store.allPhotos[2].id)
+        store.viewMode = .loupe
+        store.loupeZoomScale = 2.5
+
+        // User clicks Rejected in sidebar while viewing a 5-star photo in Loupe
+        store.filter.ratingMode = .any
+        store.filter.rejectMode = .onlyRejected
+        store.handleFilterChanged(switchToGrid: true)
+
+        XCTAssertEqual(store.viewMode, .grid)
+        XCTAssertEqual(store.loupeZoomScale, 1.0)
+        XCTAssertEqual(store.selectedPhotoID, store.allPhotos[2].id)
+    }
 }
