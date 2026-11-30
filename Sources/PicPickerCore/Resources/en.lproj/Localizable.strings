@@ -41,9 +41,9 @@
 "sidebar.rating_exact" = "Exactly %d★";
 "sidebar.rating_unrated" = "Unrated Only";
 "sidebar.reject_filter" = "Reject Status";
-"sidebar.reject_all" = "Show All";
-"sidebar.reject_hide" = "Hide Rejected";
-"sidebar.reject_only" = "Rejected Only";
+"sidebar.reject_all" = "All";
+"sidebar.reject_hide" = "Hide";
+"sidebar.reject_only" = "Only";
 "sidebar.tags" = "Tags";
 "sidebar.tag_match_all" = "Match All";
 "sidebar.tag_match_any" = "Match Any";

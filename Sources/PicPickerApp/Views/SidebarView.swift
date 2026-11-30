@@ -304,6 +304,7 @@ public struct SidebarView: View {
             .labelsHidden()
             .pickerStyle(.segmented)
             .controlSize(.small)
+            .frame(maxWidth: .infinity)
         }
     }
 
