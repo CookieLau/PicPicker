@@ -23,9 +23,9 @@ public final class ImagePipeline: @unchecked Sendable {
     private let decodeOperationQueue: OperationQueue
 
     @MainActor
-    private var inFlightThumbnails: [NSString: Task<NSImage?, Never>] = [:]
+    private var inFlightThumbnails: [NSString: Task<Void, Never>] = [:]
     @MainActor
-    private var inFlightPreviews: [NSString: Task<NSImage?, Never>] = [:]
+    private var inFlightPreviews: [NSString: Task<Void, Never>] = [:]
 
     private let prefetchLock = NSLock()
     private var prefetchTasks: [PrefetchKey: Task<Void, Never>] = [:]
@@ -96,11 +96,12 @@ public final class ImagePipeline: @unchecked Sendable {
         if Task.isCancelled { return nil }
 
         if let existing = inFlightThumbnails[key] {
-            return await existing.value
+            await existing.value
+            return thumbnailCache.object(forKey: key)
         }
 
-        let task = Task<NSImage?, Never> { @MainActor [weak self] in
-            guard let self else { return nil }
+        let task = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
             let decoded: (cgImage: CGImage, byteCost: Int)? = await self.performDecode { [self] isCancelled in
                 guard !isCancelled() else { return nil }
                 let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize, isThumbnail: true)
@@ -108,21 +109,21 @@ public final class ImagePipeline: @unchecked Sendable {
                 return result
             }
             self.inFlightThumbnails.removeValue(forKey: key)
-            guard let decoded, !Task.isCancelled else { return nil }
+            guard let decoded, !Task.isCancelled else { return }
             let image = NSImage(
                 cgImage: decoded.cgImage,
                 size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
             )
             self.thumbnailCache.setObject(image, forKey: key, cost: decoded.byteCost)
-            return image
         }
         inFlightThumbnails[key] = task
 
-        return await withTaskCancellationHandler {
+        await withTaskCancellationHandler {
             await task.value
         } onCancel: {
             task.cancel()
         }
+        return thumbnailCache.object(forKey: key)
     }
 
     @MainActor
@@ -135,11 +136,12 @@ public final class ImagePipeline: @unchecked Sendable {
         if Task.isCancelled { return nil }
 
         if let existing = inFlightPreviews[key] {
-            return await existing.value
+            await existing.value
+            return previewCache.object(forKey: key)
         }
 
-        let task = Task<NSImage?, Never> { @MainActor [weak self] in
-            guard let self else { return nil }
+        let task = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
             let decoded: (cgImage: CGImage, byteCost: Int)? = await self.performDecode { [self] isCancelled in
                 guard !isCancelled() else { return nil }
                 let result = self.decodeDownsampled(url: url, maxPixelSize: maxPixelSize, isThumbnail: false)
@@ -147,21 +149,21 @@ public final class ImagePipeline: @unchecked Sendable {
                 return result
             }
             self.inFlightPreviews.removeValue(forKey: key)
-            guard let decoded, !Task.isCancelled else { return nil }
+            guard let decoded, !Task.isCancelled else { return }
             let image = NSImage(
                 cgImage: decoded.cgImage,
                 size: NSSize(width: decoded.cgImage.width, height: decoded.cgImage.height)
             )
             self.previewCache.setObject(image, forKey: key, cost: decoded.byteCost)
-            return image
         }
         inFlightPreviews[key] = task
 
-        return await withTaskCancellationHandler {
+        await withTaskCancellationHandler {
             await task.value
         } onCancel: {
             task.cancel()
         }
+        return previewCache.object(forKey: key)
     }
 
     @MainActor
