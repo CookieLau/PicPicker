@@ -42,30 +42,54 @@ public final class KeyEventHandler {
             return event
         }
 
-        // Cmd + Scroll Wheel in Grid View adjusts gallery thumbnail size smoothly.
+        // Scroll Wheel:
+        // - In Grid View + Cmd: adjust gallery thumbnail size smoothly.
+        // - In Loupe (Preview) View: scroll wheel zooms the photo in/out smoothly (keeping bottom filmstrip scrollable).
         if event.type == .scrollWheel {
-            guard store.currentFolderURL != nil,
-                  store.viewMode == .grid,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command) else {
-                return event
+            guard store.currentFolderURL != nil else { return event }
+
+            if store.viewMode == .grid,
+               event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command) {
+                let rawDelta = Double(event.scrollingDeltaY)
+                guard rawDelta != 0 else { return nil }
+                let scaledDelta = event.hasPreciseScrollingDeltas ? rawDelta * 1.4 : rawDelta * 14.0
+                store.adjustThumbnailSize(by: scaledDelta)
+                return nil
             }
-            let rawDelta = Double(event.scrollingDeltaY)
-            guard rawDelta != 0 else { return nil }
-            let scaledDelta = event.hasPreciseScrollingDeltas ? rawDelta * 1.4 : rawDelta * 14.0
-            store.adjustThumbnailSize(by: scaledDelta)
-            return nil
+
+            if store.viewMode == .loupe {
+                let hasCommand = event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command)
+                let overStage = event.locationInWindow.y > 140
+                let isVerticalScroll = abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX)
+                if hasCommand || (overStage && isVerticalScroll) {
+                    let rawDelta = Double(event.scrollingDeltaY)
+                    guard rawDelta != 0 else { return nil }
+                    let zoomDelta = event.hasPreciseScrollingDeltas ? rawDelta * 0.015 : rawDelta * 0.16
+                    store.adjustLoupeZoom(by: zoomDelta)
+                    return nil
+                }
+            }
+
+            return event
         }
 
-        // Trackpad Pinch-to-Zoom in Grid View also adjusts gallery thumbnail size.
+        // Trackpad Pinch-to-Zoom in Grid View (thumbnail size) or Loupe View (photo zoom).
         if event.type == .magnify {
-            guard store.currentFolderURL != nil, store.viewMode == .grid else {
-                return event
+            guard store.currentFolderURL != nil else { return event }
+            if store.viewMode == .grid {
+                let delta = Double(event.magnification) * 180.0
+                if delta != 0 {
+                    store.adjustThumbnailSize(by: delta)
+                }
+                return nil
+            } else if store.viewMode == .loupe {
+                let zoomDelta = Double(event.magnification) * 2.5
+                if zoomDelta != 0 {
+                    store.adjustLoupeZoom(by: zoomDelta)
+                }
+                return nil
             }
-            let delta = Double(event.magnification) * 180.0
-            if delta != 0 {
-                store.adjustThumbnailSize(by: delta)
-            }
-            return nil
+            return event
         }
 
         // Clicking anywhere outside an active text field (e.g. clicking a photo) releases search focus
@@ -125,8 +149,8 @@ public final class KeyEventHandler {
             store.viewMode = (store.viewMode == .grid) ? .loupe : .grid
             return nil
         case 53: // Escape
-            if store.isLoupeZoomed {
-                store.isLoupeZoomed = false
+            if store.isLoupeZoomed || store.loupeZoomScale > 1.01 {
+                store.resetLoupeZoom()
                 return nil
             } else if store.viewMode != .grid {
                 store.viewMode = .grid
@@ -175,7 +199,13 @@ public final class KeyEventHandler {
             store.enterCompareMode()
             return nil
         case "z":
-            if store.viewMode == .loupe || store.viewMode == .compare {
+            if store.viewMode == .loupe {
+                if store.isLoupeZoomed || store.loupeZoomScale > 1.01 {
+                    store.resetLoupeZoom()
+                } else {
+                    store.isLoupeZoomed = true
+                }
+            } else if store.viewMode == .compare {
                 store.isLoupeZoomed.toggle()
             }
             return nil

@@ -25,6 +25,8 @@ struct LoupeView: View {
                 Divider()
                 mainStage(for: photo)
                 Divider()
+                bottomActionBar(for: photo)
+                Divider()
                 filmstripBar
             } else {
                 emptyState
@@ -36,8 +38,16 @@ struct LoupeView: View {
             clippingOverlayImage = nil
         }
         .onChange(of: store.isLoupeZoomed) { _, zoomed in
-            if !zoomed {
+            if !zoomed && store.loupeZoomScale <= 1.01 {
                 resetZoomState()
+            }
+        }
+        .onChange(of: store.loupeZoomScale) { _, scale in
+            if scale <= 1.01 && !store.isLoupeZoomed {
+                panOffset = .zero
+                dragBaseOffset = .zero
+                fullResImage = nil
+                isLoadingFullRes = false
             }
         }
         .onChange(of: store.showClippingWarning) { _, active in
@@ -225,14 +235,23 @@ struct LoupeView: View {
             if store.isLoupeZoomed {
                 zoomedCanvas(for: photo)
             } else {
+                let scale = store.loupeZoomScale
+                let isScaled = scale > 1.01
+
                 ZStack {
-                    AsyncPhotoImageView(
-                        url: photo.url,
-                        maxPixelSize: 2400,
-                        isPreview: true,
-                        pipeline: store.imagePipeline,
-                        contentMode: .fit
-                    )
+                    if isScaled, let hiRes = fullResImage {
+                        Image(nsImage: hiRes)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    } else {
+                        AsyncPhotoImageView(
+                            url: photo.url,
+                            maxPixelSize: 2400,
+                            isPreview: true,
+                            pipeline: store.imagePipeline,
+                            contentMode: .fit
+                        )
+                    }
 
                     if store.showClippingWarning, let overlay = clippingOverlayImage {
                         Image(nsImage: overlay)
@@ -241,11 +260,39 @@ struct LoupeView: View {
                             .allowsHitTesting(false)
                     }
                 }
+                .scaleEffect(scale)
+                .offset(isScaled ? panOffset : .zero)
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
+                            guard store.loupeZoomScale > 1.01 else { return }
+                            panOffset = CGSize(
+                                width: dragBaseOffset.width + value.translation.width,
+                                height: dragBaseOffset.height + value.translation.height
+                            )
+                        }
+                        .onEnded { _ in
+                            guard store.loupeZoomScale > 1.01 else { return }
+                            dragBaseOffset = panOffset
+                        }
+                )
                 .onTapGesture(count: 2) {
-                    store.isLoupeZoomed = true
+                    if store.loupeZoomScale > 1.01 {
+                        store.resetLoupeZoom()
+                    } else {
+                        store.isLoupeZoomed = true
+                    }
+                }
+                .task(id: "\(photo.url.path)-\(store.loupeZoomScale >= 1.35)") {
+                    guard store.loupeZoomScale >= 1.35 else { return }
+                    if fullResImage == nil {
+                        let decoded = await store.imagePipeline.fullResolution(for: photo.url)
+                        guard !Task.isCancelled else { return }
+                        fullResImage = decoded
+                    }
                 }
                 .task(id: "\(photo.url.path)-\(store.showClippingWarning)") {
                     guard store.showClippingWarning else {
@@ -379,6 +426,123 @@ struct LoupeView: View {
                 .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.12), radius: 4, y: 1)
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - Bottom Quick Culling Bar (Eyesight-Centered)
+
+    private func bottomActionBar(for photo: PhotoItem) -> some View {
+        let assignedTags = store.tags.filter { photo.tagIDs.contains($0.id) }
+        let isZoomed = store.isLoupeZoomed || store.loupeZoomScale > 1.01
+        let zoomLabel: String = {
+            if store.isLoupeZoomed { return "1:1" }
+            if store.loupeZoomScale > 1.01 { return "\(Int(round(store.loupeZoomScale * 100)))%" }
+            return "100%"
+        }()
+
+        return HStack(spacing: 16) {
+            // Centered Star Rating Bar (1-5)
+            HStack(spacing: 4) {
+                ForEach(1...5, id: \.self) { star in
+                    Button {
+                        store.toggleRating(star)
+                    } label: {
+                        Image(systemName: star <= photo.rating ? "star.fill" : "star")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(
+                                star <= photo.rating
+                                    ? Color(hex: "#FF9F0A")
+                                    : Color.secondary.opacity(0.45)
+                            )
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("\(star)★")
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Color.primary.opacity(0.05), in: Capsule())
+
+            // Prominent Move to Trash / Reject Button
+            if photo.isRejected {
+                Button {
+                    store.toggleReject()
+                } label: {
+                    Label(store.l10n.t("inspector.unreject"), systemImage: "trash.slash.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(hex: "#FF453A"))
+                .controlSize(.small)
+                .help("\(store.l10n.t("shortcut.global.reject")) (X)")
+            } else {
+                Button {
+                    store.toggleReject()
+                } label: {
+                    Label(store.l10n.t("inspector.reject"), systemImage: "trash")
+                        .font(.system(size: 12, weight: .medium))
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("\(store.l10n.t("shortcut.global.reject")) (X)")
+            }
+
+            // Assigned Tag Pills (inline confirmation)
+            if !assignedTags.isEmpty {
+                Divider()
+                    .frame(height: 16)
+
+                HStack(spacing: 6) {
+                    ForEach(assignedTags.prefix(4)) { tag in
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Color(hex: tag.colorHex))
+                                .frame(width: 6, height: 6)
+                            Text(tag.name)
+                                .font(.system(size: 11, weight: .medium))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Color(hex: tag.colorHex).opacity(0.14), in: Capsule())
+                    }
+                    if assignedTags.count > 4 {
+                        Text("+\(assignedTags.count - 4)")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            // Zoom Indicator & Quick Reset
+            if isZoomed {
+                Divider()
+                    .frame(height: 16)
+
+                HStack(spacing: 6) {
+                    Text(zoomLabel)
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Color.accentColor)
+
+                    Button {
+                        store.resetLoupeZoom()
+                    } label: {
+                        Image(systemName: "arrow.down.right.and.arrow.up.left")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .help("Reset Zoom (Esc)")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(.bar)
     }
 
     // MARK: - Bottom Filmstrip

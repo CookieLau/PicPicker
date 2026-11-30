@@ -46,6 +46,7 @@ public final class LibraryStore {
     public var showInspector: Bool = true
     public var isScanning: Bool = false
     public var isLoupeZoomed: Bool = false
+    public var loupeZoomScale: Double = 1.0
 
     // MARK: - Sheet / Modal State
     public var showTagManager: Bool = false
@@ -198,8 +199,26 @@ public final class LibraryStore {
     public func selectPhoto(id: String?) {
         selectedPhotoID = id
         isLoupeZoomed = false
+        loupeZoomScale = 1.0
         refreshExifForSelection()
         prefetchAroundSelection()
+    }
+
+    public func adjustLoupeZoom(by delta: Double) {
+        let base = isLoupeZoomed ? max(loupeZoomScale, 2.0) : loupeZoomScale
+        let next = min(6.0, max(1.0, base + delta))
+        if next <= 1.02 {
+            loupeZoomScale = 1.0
+            isLoupeZoomed = false
+        } else {
+            loupeZoomScale = next
+            isLoupeZoomed = false
+        }
+    }
+
+    public func resetLoupeZoom() {
+        loupeZoomScale = 1.0
+        isLoupeZoomed = false
     }
 
     public func selectNext() {
