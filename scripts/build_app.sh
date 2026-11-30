@@ -6,7 +6,7 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 APP_NAME="PicPicker"
 BUNDLE_ID="com.cookielau.PicPicker"
-VERSION="${VERSION:-0.3.0}"
+VERSION="${VERSION:-0.3.1}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 UNIVERSAL=0
 

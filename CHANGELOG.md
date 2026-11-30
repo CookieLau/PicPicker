@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-30
+
+### Added
+
+- **Eyesight-Centered Bottom Action Bar in Preview (Loupe) Mode**: Interactive 1–5 star rating pill, Move to Trash / Reject toggle, assigned tag pills, and live zoom percentage readout directly underneath the preview photo (above the filmstrip).
+- **Smooth Mouse-Wheel & Trackpad Pinch Zoom in Preview Mode**: Scroll the mouse wheel or pinch on the trackpad over the preview stage to zoom continuously from `100%` to `600%` with drag-to-pan and automatic full-resolution upgrade above `135%`.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
