@@ -290,6 +290,12 @@ private struct PhotoGridCell: View {
         Divider()
 
         Button {
+            NativeSharePresenter.share(urls: [photo.url])
+        } label: {
+            Label(store.l10n.t("context.share_photo"), systemImage: "square.and.arrow.up")
+        }
+
+        Button {
             NSWorkspace.shared.activateFileViewerSelecting(photo.allURLs)
         } label: {
             Label("Reveal in Finder", systemImage: "finder")

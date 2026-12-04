@@ -19,6 +19,9 @@
 "toolbar.clear_filters" = "Clear Filters";
 "toolbar.sort" = "Sort";
 "toolbar.export" = "Export";
+"toolbar.share" = "Share (AirDrop…)";
+"export.share_button" = "Share…";
+"context.share_photo" = "Share Photo…";
 
 /* Sort options */
 "sort.file_name" = "File Name";
@@ -211,6 +214,7 @@
 "menu.manual" = "PicPicker Manual";
 "menu.manage_tags" = "Manage Tags…";
 "menu.export" = "Export Filtered Picks...";
+"menu.share" = "Share Filtered Picks (AirDrop)...";
 "menu.write_metadata" = "Write Stars & Tags to Files";
 "menu.export_xmp" = "Export XMP Sidecars (Lightroom)...";
 

@@ -380,6 +380,18 @@ public struct ExportSheet: View {
                 Text(tr("export.in_progress", en: "Exporting…", zh: "正在导出…"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } else {
+                NativeShareButton {
+                    ExportService.shareURLs(for: filteredPhotos, fileMode: fileMode)
+                } label: {
+                    Label(
+                        tr("export.share_button", en: "Share…", zh: "直接分享…"),
+                        systemImage: "square.and.arrow.up"
+                    )
+                }
+                .buttonStyle(.bordered)
+                .disabled(exportPlan.items.isEmpty)
+                .help(store.l10n.t("toolbar.share"))
             }
 
             Spacer()

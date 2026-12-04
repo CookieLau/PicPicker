@@ -440,11 +440,20 @@ public struct MainWorkspaceView: View {
                 .help(l10n.t("toolbar.clear_filters"))
             }
 
-            // Export Filtered Picks
+            // Native macOS Share (AirDrop, Messages, Mail, Photos…) for filtered picks
+            NativeShareButton {
+                ExportService.shareURLs(for: store.filteredPhotos)
+            } label: {
+                Label(l10n.t("toolbar.share"), systemImage: "square.and.arrow.up")
+            }
+            .disabled(store.filteredPhotos.isEmpty)
+            .help(l10n.t("toolbar.share"))
+
+            // Export Filtered Picks to folder
             Button {
                 store.showExportSheet = true
             } label: {
-                Label(exportToolbarLabel, systemImage: "square.and.arrow.up")
+                Label(exportToolbarLabel, systemImage: "folder.badge.plus")
             }
             .disabled(store.filteredPhotos.isEmpty)
             .help(exportToolbarLabel)

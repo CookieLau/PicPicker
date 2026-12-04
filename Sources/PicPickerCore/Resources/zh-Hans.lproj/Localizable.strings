@@ -19,6 +19,9 @@
 "toolbar.clear_filters" = "清除筛选";
 "toolbar.sort" = "排序";
 "toolbar.export" = "导出";
+"toolbar.share" = "隔空投送 / 分享…";
+"export.share_button" = "直接分享…";
+"context.share_photo" = "分享此照片…";
 
 /* Sort options */
 "sort.file_name" = "文件名";
@@ -211,6 +214,7 @@
 "menu.manual" = "PicPicker 使用说明";
 "menu.manage_tags" = "管理标签…";
 "menu.export" = "导出当前筛选结果…";
+"menu.share" = "分享当前筛选照片（隔空投送）…";
 "menu.write_metadata" = "将星级与标签写入原文件";
 "menu.export_xmp" = "导出 XMP 文件（Lightroom 互通）…";
 

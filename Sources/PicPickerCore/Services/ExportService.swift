@@ -62,6 +62,21 @@ public struct ExportResult: Sendable {
 
 /// Copies or moves selected/filtered photos to a target directory with optional rating subfolders.
 public enum ExportService {
+    /// Resolves file URLs suitable for native macOS sharing (AirDrop, Messages, Mail, Photos, etc.).
+    ///
+    /// When `fileMode` is `nil`, uses the smart share default: the compatible companion JPEG/HEIC
+    /// for RAW+JPEG pairs (avoiding huge RAW transfers over AirDrop) and the primary URL for
+    /// standalone photos (including standalone RAWs).
+    public static func shareURLs(
+        for photos: [PhotoItem],
+        fileMode: ExportFileMode? = nil
+    ) -> [URL] {
+        if let fileMode {
+            return resolveFiles(for: photos, fileMode: fileMode).items.map(\.url)
+        }
+        return photos.map(\.url)
+    }
+
     /// Resolves the concrete files to export for a set of photos under the chosen file mode.
     public static func resolveFiles(
         for photos: [PhotoItem],

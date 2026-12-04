@@ -118,6 +118,13 @@ struct PicPickerApp: App {
 
             // Library Menu
             CommandMenu(store.l10n.t("sidebar.library")) {
+                Button(store.l10n.t("menu.share")) {
+                    let urls = ExportService.shareURLs(for: store.filteredPhotos)
+                    NativeSharePresenter.share(urls: urls)
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(store.filteredPhotos.isEmpty)
+
                 Button(exportMenuTitle) {
                     store.showExportSheet = true
                 }

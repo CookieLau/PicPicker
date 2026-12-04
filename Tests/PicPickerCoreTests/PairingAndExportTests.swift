@@ -225,6 +225,44 @@ final class PairingAndExportTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: urlB.path))
     }
 
+    func testExportServiceShareURLsSmartDefaultsToJPEGForPairsAndRespectsExplicitMode() {
+        let pairedJPG = sampleFolder.appendingPathComponent("IMG_2001.JPG")
+        let pairedRAW = sampleFolder.appendingPathComponent("IMG_2001.ARW")
+        let soloRAW = sampleFolder.appendingPathComponent("IMG_2002.RAF")
+
+        let pairedItem = PhotoItem(
+            url: pairedJPG,
+            fileName: "IMG_2001.JPG",
+            relativePath: "IMG_2001.JPG",
+            fileExtension: "jpg",
+            fileSize: 1_500,
+            pairedRAWURL: pairedRAW,
+            pairedRAWRelativePath: "IMG_2001.ARW",
+            pairedRAWFileExtension: "arw",
+            pairedRAWFileSize: 20_000
+        )
+        let soloRAWItem = PhotoItem(
+            url: soloRAW,
+            fileName: "IMG_2002.RAF",
+            relativePath: "IMG_2002.RAF",
+            fileExtension: "raf",
+            fileSize: 25_000,
+            isRAW: true
+        )
+
+        // Default smart share (nil fileMode): sends compatible JPEG for paired items + standalone RAW
+        let smartURLs = ExportService.shareURLs(for: [pairedItem, soloRAWItem])
+        XCTAssertEqual(smartURLs, [pairedJPG, soloRAW])
+
+        // Explicit .both includes both paired JPEG and paired RAW
+        let bothURLs = ExportService.shareURLs(for: [pairedItem, soloRAWItem], fileMode: .both)
+        XCTAssertEqual(bothURLs, [pairedJPG, pairedRAW, soloRAW])
+
+        // Explicit .rawOnly sends only RAWs
+        let rawOnlyURLs = ExportService.shareURLs(for: [pairedItem, soloRAWItem], fileMode: .rawOnly)
+        XCTAssertEqual(rawOnlyURLs, [pairedRAW, soloRAW])
+    }
+
     // MARK: - TrashService.totalSize Tests
 
     func testTrashServiceTotalSizeIncludesPairedRAWSize() {
